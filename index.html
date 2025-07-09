@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Звернення громадян</title>
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+    <header class="main-header">
+        <div class="header-inner">
+            <div class="header-left">
+                <a href="" class="logo-link">
+                    <img class="main_small_logo" alt="Герб Чернівців" src="Coat_of_Arms_of_Chernivtsi_Oblast.svg.png" />
+                </a>
+            </div>
+            <nav class="main-nav">
+                <ul class="nav-list">
+                    <li><a href="#">ЧвОВА</a></li>
+                    <li><a href="#">Сервіси</a></li>
+                    <li><a href="#">Інвесторам</a></li>
+                    <li><a href="#">Прозоре врядування</a></li>
+                    <li><a href="#">Пресцентр</a></li>
+                    <li><a href="#">Контакти</a></li>
+                </ul>
+            </nav>
+            <div class="header-right">
+                <div class="lang-switch">UA</div>
+                <a aria-label="Сторінка ЧвОВА у Facebook (у новій вкладці)" href="https://www.facebook.com/CVoda" target="_blank">
+                    <img alt="Логотип фейсбука" src="facebook.png" />
+                </a>
+                <a aria-label="Сторінка ЧвОВА у інстаграмі (у новій вкладці)" href="https://www.instagram.com/oda.cv/" target="_blank">
+                    <img alt="Логотип інстаграму" src="instagram.png" />
+                </a>
+                <a aria-label="Пошук по сайту" href="">
+                    <img alt="Лупа пошуку   " src="search_header_new.png" />
+                </a>
+            </div>
+        </div>
+    </header>
+    <main class="appointments-form-structural">
+        <h1 class="appointments-form-structural__title">Подати звернення</h1>
+        <nav class="nav-options">
+            <ul>
+                <li><a href="#" class="active">Електронний</a></li>
+                <li><a href="#">Письмовий</a></li>
+            </ul>
+        </nav>
+        <div class="appointments-form-structural__block citizen-appeals-electronic">
+            <div>
+                <div>
+                    <p>Громадяни України можуть звернутися до Чернівецької обласної державної адміністрації та її органів із заявою, скаргою, чи пропозицією за допомогою електронного, письмового чи усного звернення.</p>
+                    <p>
+                        <a href="https://zakon.rada.gov.ua/laws/show/393/96-%D0%B2%D1%80?find=1&text=%D0%BE%D0%BF%D1%80%D0%B0%D1%86%D1%8E%D0%B2%D0%B0%D0%BD%D0%BD%D1%8F#Text" target="_blank">Закон України "Про звернення громадян"</a>
+                    </p>
+                </div>
+                <p class="appointments-form-structural__comment-main">
+                    <span class="appointments-form-structural__symbol">*</span>Позначає обов'язкове поле
+                </p>
+            </div>
+            <form>
+                <h2 class="pgt">Отримувач звернення</h2>
+                <section aria-labelledby="select-label">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <div class="form-text">
+                                <span class="appointments-form-structural__symbol">*</span><div class="transparency">Отримувач звернення</div>
+                            </div>
+                            <select class="form-selector" name="choice" required>
+                                <option value="" selected>Обрати отримувача</option>
+                                <hr />
+                                <option value="">Апарат</option>
+                                <option value="">Департамент агропромислового розвитку</option>
+                                <option value="">Департамент архітектури та розвитку містобудування</option>
+                                <option value="">Департамент дорожнього господарства</option>
+                                <option value="">Департамент екології та природних ресурсів</option>
+                                <option value="">Департамент економічної політики</option>
+                                <option value="">Департамент з питань культури, національностей та релігій</option>
+                                <option value="">Департамент з питань цивільного захисту</option>
+                                <option value="">Департамент комунікацій та внутрішньої політики</option>
+                                <option value="">Департамент міжнародного співробітництва</option>
+                                <option value="">Департамент освіти і науки</option>
+                                <option value="">Департамент охорони здоров’я</option>
+                                <option value="">Департамент паливно-енергетичного комплексу, енергоефективності та житлово-комунального господарства</option>
+                                <option value="">Департамент соціального захисту населення</option>
+                                <option value="">Департамент спорту, молоді та туризму</option>
+                                <option value="">Департамент фінансів</option>
+                                <option value="">Державний архів Львівської області</option>
+                                <option value="">Служба у справах дітей</option>
+                                <option value="">Управління капітального будівництва</option>
+                                <option value="">Управління з питань цифрового розвитку</option>
+                                <option value="">Управління з питань ветеранської політики</option>
+                            </select>
+                        </div>  
+                    </div>
+                </section>
+
+                <h2 class="pgt">Особисті дані</h2>
+                <section aria-labelledby="data-label">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <div class="form-text">
+                                <span class="appointments-form-structural__symbol">*</span><label class="transparency">Прізвище, ім'я, по батькові (найменування)</label>
+                            </div>
+                            <input type="text" id="name" name="name" required />
+                        </div>
+                        <div class="form-group">
+                            <div class="form-text">
+                                <span class="appointments-form-structural__symbol">*</span><label class="transparency">Email</label>
+                            </div>
+                            <input type="email" id="email" name="email" required />
+                        </div>
+                    </div>
+                </section>
+
+                <h2 class="pgt">Місце проживання</h2>
+                <p class="transparency">Відповідно до вимог статті 5 Закону України «Про звернення громадян» у зверненні необхідно зазначити обов'язкову інформацію - повну поштову адресу.</p>
+                <section aria-labelledby="residence-label">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <div class="form-text">
+                                <span class="appointments-form-structural__symbol">*</span><label class="transparency" for="area">Район</label>
+                            </div>
+                            <input type="text" id="area" name="area" required aria-required="true" />
+                        </div>
+
+                        <div class="form-group">
+                            <div class="form-text">
+                                <span class="appointments-form-structural__symbol">*</span><label class="transparency" for="locality">Населений пункт</label>
+                            </div>
+                            <input type="text" id="locality" name="locality" required aria-required="true" />
+                        </div>
+
+                        <div class="form-group">
+                            <div class="form-text">
+                                <span class="appointments-form-structural__symbol">*</span><label class="transparency" for="street">Вулиця та будинок</label>
+                            </div>
+                            <input type="text" id="street" name="street" required aria-required="true" />
+                        </div>
+
+                        <div class="form-group">
+                            <div class="form-text">
+                                <span class="appointments-form-structural__symbol">*</span><label class="transparency" for="postal">Індекс</label>
+                            </div>
+                            <input type="number" id="postal" name="postal" required aria-required="true" />
+                        </div>
+                    </div>
+                </section>
+                
+                <h2 class="pgt">Інформація про звернення</h2>
+                <section aria-labelledby="info-label">
+                    <div class="form-grid">
+                        <div class="form-group full-width">
+                            <div class="form-text">
+                                <span class="appointments-form-structural__symbol">*</span><label class="transparency">Суть порушеного питання, зауваження, пропозиції, заяви чи скарги, прохання чи вимоги, до кого попередньо зверталися для вирішення питання, якщо звертались раніше.</label>
+                            </div>
+                            <textarea id="text" name="text" required maxlength="4500" rows="4" cols="50"></textarea>
+                        </div>
+                    </div>
+                </section>
+                
+                <h2 class="pgt">Отримати відповідь на</h2>
+                <section aria-labelledby="radio-label">
+                    <div class="radio-group">
+                        <label>
+                            <input type="radio" id="contact_choice1" name="contact" value="email" required>
+                            <span class="radio-label">Email</span>
+                        </label>
+                        <label>
+                            <input type="radio" id="contact_choice2" name="contact" value="phone">
+                            <span class="radio-label">Поштовий адрес</span>
+                        </label>
+                        <label>
+                            <input type="radio" id="contact_choice3" name="contact" value="mail">
+                            <span class="radio-label">Отримати особисто</span>
+                        </label>
+                    </div>
+                </section>
+
+                <div class="submit-container">
+                    <button type="submit" class="submit-btn">
+                        <img src="sign_action.svg" alt="Дія.Підпис" class="btn-icon">
+                        Підписати за допомогою 
+                        <br />Дія.Підпису
+                    </button>
+                </div>
+            </form>
+        </div>
+    </main>
+    <footer class="main-footer">
+        <div class="footer-inner">
+            <div class="footer-left">
+                <img src="Coat_of_Arms_of_Chernivtsi_Oblast.svg.png" alt="Герб Чернівців" class="footer-logo">
+                <div class="footer-title">
+                    <h3>Чернівецька обласна</h3>
+                    <h3>військова адміністрація</h3>
+                </div>
+            </div>
+            <div class="footer-right">
+                <h4>Контакти</h4>
+                <p>Телефон: +380 (372) 55-20-00</p>
+                <p>Email: info@cvoda.gov.ua</p>
+                <h4>Адреса</h4>
+                <p>вул. Головна, 1, м. Чернівці, 58000</p>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>

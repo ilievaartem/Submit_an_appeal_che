@@ -1,0 +1,641 @@
+/* ШРИФТ */
+@font-face {
+    font-family: "e-Ukraine-Bold";
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+    src: url(../fonts/e-Ukraine/e-Ukraine-Bold.eot?);
+    src: url(../fonts/e-Ukraine/e-Ukraine-Bold.eot?#iefix) format("embedded-opentype"), url(../fonts/e-Ukraine/e-Ukraine-Bold.woff2) format("woff2"), url(../fonts/e-Ukraine/e-Ukraine-Bold.woff) format("woff"), url(../fonts/e-Ukraine/e-Ukraine-Bold.ttf) format("truetype"), url(../fonts/e-Ukraine/e-Ukraine-Bold.svg#e-Ukraine-Bold) format("svg")
+}
+
+@font-face {
+    font-family: "e-UkraineHead-Bold";
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+    src: url(../fonts/e-Ukraine/e-UkraineHead-Bold.eot?);
+    src: url(../fonts/e-Ukraine/e-UkraineHead-Bold.eot?#iefix) format("embedded-opentype"), url(../fonts/e-Ukraine/e-UkraineHead-Bold.woff2) format("woff2"), url(../fonts/e-Ukraine/e-UkraineHead-Bold.woff) format("woff"), url(../fonts/e-Ukraine/e-UkraineHead-Bold.ttf) format("truetype"), url(../fonts/e-Ukraine/e-UkraineHead-Bold.svg#e-UkraineHead-Bold) format("svg")
+}
+
+@font-face {
+    font-family: "e-UkraineHead-Light";
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+    src: url(../fonts/e-Ukraine/e-UkraineHead-Light.eot?);
+    src: url(../fonts/e-Ukraine/e-UkraineHead-Light.eot?#iefix) format("embedded-opentype"), url(../fonts/e-Ukraine/e-UkraineHead-Light.woff2) format("woff2"), url(../fonts/e-Ukraine/e-UkraineHead-Light.woff) format("woff"), url(../fonts/e-Ukraine/e-UkraineHead-Light.ttf) format("truetype"), url(../fonts/e-Ukraine/e-UkraineHead-Light.svg#e-UkraineHead-Light) format("svg")
+}
+
+@font-face {
+    font-family: "e-UkraineHead-LOGO";
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+    src: url(../fonts/e-Ukraine/e-UkraineHead-LOGO.eot?);
+    src: url(../fonts/e-Ukraine/e-UkraineHead-LOGO.eot?#iefix) format("embedded-opentype"), url(../fonts/e-Ukraine/e-UkraineHead-LOGO.woff2) format("woff2"), url(../fonts/e-Ukraine/e-UkraineHead-LOGO.woff) format("woff"), url(../fonts/e-Ukraine/e-UkraineHead-LOGO.ttf) format("truetype"), url(../fonts/e-Ukraine/e-UkraineHead-LOGO.svg#e-UkraineHead-LOGO) format("svg")
+}
+
+@font-face {
+    font-family: "e-UkraineHead-Medium";
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+    src: url(../fonts/e-Ukraine/e-UkraineHead-Medium.eot?);
+    src: url(../fonts/e-Ukraine/e-UkraineHead-Medium.eot?#iefix) format("embedded-opentype"), url(../fonts/e-Ukraine/e-UkraineHead-Medium.woff2) format("woff2"), url(../fonts/e-Ukraine/e-UkraineHead-Medium.woff) format("woff"), url(../fonts/e-Ukraine/e-UkraineHead-Medium.ttf) format("truetype"), url(../fonts/e-Ukraine/e-UkraineHead-Medium.svg#e-UkraineHead-Medium) format("svg")
+}
+
+@font-face {
+    font-family: "e-UkraineHead-Regular";
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+    src: url(../fonts/e-Ukraine/e-UkraineHead-Regular.eot?);
+    src: url(../fonts/e-Ukraine/e-UkraineHead-Regular.eot?#iefix) format("embedded-opentype"), url(../fonts/e-Ukraine/e-UkraineHead-Regular.woff2) format("woff2"), url(../fonts/e-Ukraine/e-UkraineHead-Regular.woff) format("woff"), url(../fonts/e-Ukraine/e-UkraineHead-Regular.ttf) format("truetype"), url(../fonts/e-Ukraine/e-UkraineHead-Regular.svg#e-UkraineHead-Regular) format("svg")
+}
+
+@font-face {
+    font-family: "e-UkraineHead-Thin";
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+    src: url(../fonts/e-Ukraine/e-UkraineHead-Thin.eot?);
+    src: url(../fonts/e-Ukraine/e-UkraineHead-Thin.eot?#iefix) format("embedded-opentype"), url(../fonts/e-Ukraine/e-UkraineHead-Thin.woff2) format("woff2"), url(../fonts/e-Ukraine/e-UkraineHead-Thin.woff) format("woff"), url(../fonts/e-Ukraine/e-UkraineHead-Thin.ttf) format("truetype"), url(../fonts/e-Ukraine/e-UkraineHead-Thin.svg#e-UkraineHead-Thin) format("svg")
+}
+
+@font-face {
+    font-family: "e-UkraineHead-UltraLight";
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+    src: url(../fonts/e-Ukraine/e-UkraineHead-UltraLight.eot?);
+    src: url(../fonts/e-Ukraine/e-UkraineHead-UltraLight.eot?#iefix) format("embedded-opentype"), url(../fonts/e-Ukraine/e-UkraineHead-UltraLight.woff2) format("woff2"), url(../fonts/e-Ukraine/e-UkraineHead-UltraLight.woff) format("woff"), url(../fonts/e-Ukraine/e-UkraineHead-UltraLight.ttf) format("truetype"), url(../fonts/e-Ukraine/e-UkraineHead-UltraLight.svg#e-UkraineHead-UltraLight) format("svg")
+}
+
+@font-face {
+    font-family: "e-Ukraine-Light";
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+    src: url(../fonts/e-Ukraine/e-Ukraine-Light.eot?);
+    src: url(../fonts/e-Ukraine/e-Ukraine-Light.eot?#iefix) format("embedded-opentype"), url(../fonts/e-Ukraine/e-Ukraine-Light.woff2) format("woff2"), url(../fonts/e-Ukraine/e-Ukraine-Light.woff) format("woff"), url(../fonts/e-Ukraine/e-Ukraine-Light.ttf) format("truetype"), url(../fonts/e-Ukraine/e-Ukraine-Light.svg#e-Ukraine-Light) format("svg")
+}
+
+@font-face {
+    font-family: "e-Ukraine-Medium";
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+    src: url(../fonts/e-Ukraine/e-Ukraine-Medium.eot?);
+    src: url(../fonts/e-Ukraine/e-Ukraine-Medium.eot?#iefix) format("embedded-opentype"), url(../fonts/e-Ukraine/e-Ukraine-Medium.woff2) format("woff2"), url(../fonts/e-Ukraine/e-Ukraine-Medium.woff) format("woff"), url(../fonts/e-Ukraine/e-Ukraine-Medium.ttf) format("truetype"), url(../fonts/e-Ukraine/e-Ukraine-Medium.svg#e-Ukraine-Medium) format("svg")
+}
+
+@font-face {
+    font-family: "e-Ukraine-Regular";
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+    src: url(../fonts/e-Ukraine/e-Ukraine-Regular.eot?);
+    src: url(../fonts/e-Ukraine/e-Ukraine-Regular.eot?#iefix) format("embedded-opentype"), url(../fonts/e-Ukraine/e-Ukraine-Regular.woff2) format("woff2"), url(../fonts/e-Ukraine/e-Ukraine-Regular.woff) format("woff"), url(../fonts/e-Ukraine/e-Ukraine-Regular.ttf) format("truetype"), url(../fonts/e-Ukraine/e-Ukraine-Regular.svg#e-Ukraine-Regular) format("svg")
+}
+
+@font-face {
+    font-family: "e-Ukraine-Thin";
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+    src: url(../fonts/e-Ukraine/e-Ukraine-Thin.eot?);
+    src: url(../fonts/e-Ukraine/e-Ukraine-Thin.eot?#iefix) format("embedded-opentype"), url(../fonts/e-Ukraine/e-Ukraine-Thin.woff2) format("woff2"), url(../fonts/e-Ukraine/e-Ukraine-Thin.woff) format("woff"), url(../fonts/e-Ukraine/e-Ukraine-Thin.ttf) format("truetype"), url(../fonts/e-Ukraine/e-Ukraine-Thin.svg#e-Ukraine-Thin) format("svg")
+}
+
+@font-face {
+    font-family: "e-Ukraine-UltraLight";
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+    src: url(../fonts/e-Ukraine/e-Ukraine-UltraLight.eot?);
+    src: url(../fonts/e-Ukraine/e-Ukraine-UltraLight.eot?#iefix) format("embedded-opentype"), url(../fonts/e-Ukraine/e-Ukraine-UltraLight.woff2) format("woff2"), url(../fonts/e-Ukraine/e-Ukraine-UltraLight.woff) format("woff"), url(../fonts/e-Ukraine/e-Ukraine-UltraLight.ttf) format("truetype"), url(../fonts/e-Ukraine/e-Ukraine-UltraLight.svg#e-Ukraine-UltraLight) format("svg")
+}
+
+@font-face {
+    font-family: "fontello";
+    src: url(/fonts/font-fontello/fontello.eot?3872228);
+    src: url(/fonts/font-fontello/fontello.eot?3872228#iefix) format("embedded-opentype"), url(/fonts/font-fontello/fontello.woff?3872228) format("woff"), url(/fonts/font-fontello/fontello.ttf?3872228) format("truetype"), url(/fonts/font-fontello/fontello.svg?3872228#fontello) format("svg");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap
+}
+
+@font-face {
+    font-family: "e-Ukraine";
+    font-style: normal;
+    font-display: swap;
+    font-weight: 300;
+    src: url(../fonts/e-Ukraine/e-Ukraine-Light.eot?);
+    src: url(../fonts/e-Ukraine/e-Ukraine-Light.eot?#iefix) format("embedded-opentype"), url(../fonts/e-Ukraine/e-Ukraine-Light.woff2) format("woff2"), url(../fonts/e-Ukraine/e-Ukraine-Light.woff) format("woff"), url(../fonts/e-Ukraine/e-Ukraine-Light.ttf) format("truetype"), url(../fonts/e-Ukraine/e-Ukraine-Light.svg#e-Ukraine-Light) format("svg")
+}
+
+@font-face {
+    font-family: "e-Ukraine";
+    font-style: normal;
+    font-display: swap;
+    font-weight: 400;
+    src: url(../../fonts/e-Ukraine/e-Ukraine-Regular.eot?);
+    src: url(../fonts/e-Ukraine/e-Ukraine-Regular.eot?#iefix) format("embedded-opentype"), url(../fonts/e-Ukraine/e-Ukraine-Regular.woff2) format("woff2"), url(../fonts/e-Ukraine/e-Ukraine-Regular.woff) format("woff"), url(../fonts/e-Ukraine/e-Ukraine-Regular.ttf) format("truetype"), url(../fonts/e-Ukraine/e-Ukraine-Regular.svg#e-Ukraine-Regular) format("svg")
+}
+
+@font-face {
+    font-family: "e-Ukraine";
+    font-style: normal;
+    font-display: swap;
+    font-weight: 500;
+    src: url(../fonts/e-Ukraine/e-Ukraine-Medium.eot?);
+    src: url(../fonts/e-Ukraine/e-Ukraine-Medium.eot?#iefix) format("embedded-opentype"), url(../fonts/e-Ukraine/e-Ukraine-Medium.woff2) format("woff2"), url(../fonts/e-Ukraine/e-Ukraine-Medium.woff) format("woff"), url(../fonts/e-Ukraine/e-Ukraine-Medium.ttf) format("truetype"), url(../fonts/e-Ukraine/e-Ukraine-Medium.svg#e-Ukraine-Medium) format("svg")
+}
+
+@font-face {
+    font-family: "e-Ukraine";
+    font-style: normal;
+    font-display: swap;
+    font-weight: 700;
+    src: url(../fonts/e-Ukraine/e-Ukraine-Bold.eot?);
+    src: url(../fonts/e-Ukraine/e-Ukraine-Bold.eot?#iefix) format("embedded-opentype"), url(../fonts/e-Ukraine/e-Ukraine-Bold.woff2) format("woff2"), url(../fonts/e-Ukraine/e-Ukraine-Bold.woff) format("woff"), url(../fonts/e-Ukraine/e-Ukraine-Bold.ttf) format("truetype"), url(../fonts/e-Ukraine/e-Ukraine-Bold.svg#e-Ukraine-Bold) format("svg")
+}
+
+/* // ШРИФТЫ */
+body {
+    margin: 0;
+    background-color: #eee;
+}
+
+* {
+    font-family: "e-Ukraine" !important;
+}
+
+h2 {
+    font-family: "e-UkraineHead-light" !important;
+    font-size: 1.5rem;
+}
+
+/* Ільєв */
+.main-header {
+    border-bottom: 2px solid black;
+    background-color: #fff;
+    padding: 10px 0;
+    font-family: "e-Ukraine", sans-serif;
+}
+
+.header-inner {
+    max-width: 1280px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    gap: 20px;
+}
+
+.header-left {
+    display: flex;
+    align-items: center;
+}
+
+.logo-link img.main_small_logo {
+    max-width: 50px;
+}
+
+.main-nav .nav-list {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.main-nav .nav-list li a {
+    text-decoration: none;
+    color: black;
+    font-weight: bold;
+    font-size: 1rem;
+}
+
+.header-right {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.header-right .lang-switch {
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.appointments-form-structural {
+    font-family: 'e-Ukraine-regular';
+    padding-top: 64px;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 0 20px;
+}
+
+.appointments-form-structural__title {
+    font-size: 56px;
+    line-height: 67px;
+    margin-bottom: 40px;
+    padding-left: 0;
+    text-align: center;
+    color: #000;
+    font-family: "e-UkraineHead-LOGO";
+}
+
+.nav-options {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 40px;
+}
+
+.nav-options ul {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    gap: 40px;
+}
+
+.nav-options ul li a {
+    text-decoration: none;
+    color: #000;
+    font-size: 24px;
+    font-weight: bold;
+    padding: 10px 20px;
+    transition: background-color 0.3s;
+    font-family: "e-UkraineHead-Bold";
+}
+
+.nav-options ul li a:hover {
+    background-color: #f0f0f0;
+}
+
+.nav-options ul li a.active {
+    color: #fff;
+    background-color: #000;
+}
+
+.appointments-form-structural__block {
+    background-color: #fff;
+    padding: 20px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.appointments-form-structural__block p {
+    font-size: 18px;
+    color: #000;
+    font-family: "e-UkraineHead-Regular";
+    margin: 10px 0;
+}
+
+.appointments-form-structural__comment-main {
+    color: #000;
+    font-size: 16px;
+    font-family: "e-UkraineHead-Regular";
+}
+
+.appointments-form-structural__symbol {
+    color: rgb(173, 19, 19);
+    margin-right: 10px;
+}
+
+.pgt {
+    padding-top: 20px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem 2rem;
+  max-width: 100%;
+  margin-top: 1rem;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.form-text{
+    display: flex;
+    flex-direction: row;
+}
+
+.form-selector {
+    padding: 0.75rem;
+    font-size: 1rem;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    background-color: #f7f6fb;
+    margin-top: 0.5rem;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%23000' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 12px;
+    width: 100%; 
+    max-width: 100%;
+    word-wrap: break-word; 
+    overflow-wrap: break-word;
+    white-space: normal;
+}
+
+.form-selector:focus {
+    outline: none;
+    border-color: #000;
+    box-shadow: 0 0 5px rgba(0, 0, 0, 0.3);
+}
+
+.form-selector option {
+    background-color: #fff;
+    color: #000;
+    word-wrap: break-word;
+    white-space: normal; 
+}
+
+.form-selector option:checked {
+    background-color: #005bb5;
+    color: #fff;
+}
+
+.full-width {
+  grid-column: span 2;
+}
+
+.transparency {
+  font-weight: 600;
+  opacity: 0.7;
+}
+
+input[type="text"],
+input[type="email"],
+input[type="number"],
+textarea,
+select.form-selector {
+    padding: 0.75rem;
+    font-size: 1rem;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    background-color: #f7f6fb;
+    margin-top: 0.5rem;
+    box-sizing: border-box;
+}
+
+#text {
+    width: auto; 
+    max-width: 100%; 
+    height: 250px;
+    resize: vertical;
+}
+
+.description {
+  color: #555;
+  margin-bottom: 1rem;
+}
+
+.radio-group {
+    display: flex;
+    gap: 2rem;
+    margin-top: 1rem;
+    align-items: center;
+}
+
+.radio-group label {
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+}
+
+.radio-group input[type="radio"] {
+    appearance: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    border: 3px solid #ccc;
+    border-radius: 50%;
+    outline: none;
+    margin-right: 0.75rem;
+    position: relative;
+}
+
+.radio-group input[type="radio"]:checked {
+    border-color: #000;
+}
+
+.radio-group input[type="radio"]:checked::after {
+    content: '';
+    width: 0.8rem;
+    height: 0.8rem;
+    background-color: #000;
+    border-radius: 50%;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+}
+
+.radio-label {
+    font-size: 1.25rem;
+    color: #000;
+    font-family: "e-Ukraine";
+}
+
+.submit-container {
+    margin-top: 1.5rem;
+}
+
+.submit-btn {
+    display: flex;
+    align-items: center;
+    gap: 1.75rem; 
+    padding: 0.8rem 2rem 0.8rem 1rem;;
+    font-size: 1.25rem;
+    border-radius: 8px;
+    border: none;
+    background-color: #ccc;
+    color: #fff;
+    cursor: not-allowed;
+    font-family: "e-Ukraine";
+    transition: background-color 0.3s ease;
+}
+
+.submit-btn img.btn-icon {
+    width: 2.5rem; 
+    height: 2.5rem;
+}
+
+.submit-btn:enabled {
+    background-color: #000;
+    cursor: pointer;
+}
+
+.main-footer {
+    background-color: #000;
+    padding: 20px 0;
+    margin-top: 40px;
+    font-family: "e-Ukraine", sans-serif;
+}
+
+.footer-inner {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 0 20px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    align-items: center;
+    color: #fff;
+}
+
+.footer-left {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.footer-logo {
+    max-width: 45px; 
+    height: auto;
+}
+
+.footer-title h3 {
+    font-size: 1.25rem;
+    color: #fff;
+    font-family: "e-UkraineHead-Bold";
+    margin: 0;
+    line-height: 1.2;
+}
+
+.footer-title h3:first-child {
+    margin-bottom: 5px;
+}
+
+.footer-right {
+    text-align: right; 
+}
+
+.footer-right h4 {
+    font-size: 1.1rem;
+    color: #fff;
+    font-family: "e-UkraineHead-Medium";
+    margin: 0 0 10px;
+}
+
+.footer-right p {
+    font-size: 0.9rem;
+    color: #fff;
+    margin: 5px 0;
+    font-family: "e-Ukraine-Regular";
+}
+
+/* МЕНЮ */
+.overlay {
+    height: 100%;
+    width: 0;
+    position: fixed;
+    z-index: 1;
+    right: 0;
+    top: 0;
+    background-color: rgb(0,0,0);
+    background-color: rgba(0,0,0, 0.9);
+    overflow-x: hidden;
+    transition: 0.5s;
+}
+
+.overlay-content {
+    position: relative;
+    top: 25%;
+    width: 100%;
+    text-align: center;
+    margin-top: 30px;
+}
+
+.overlay a {
+    padding: 10px;
+    text-decoration: none;
+    font-size: 2rem;
+    color: #818181;
+    display: block;
+    transition: 0.3s;
+}
+
+.overlay a:hover, .overlay a:focus {
+    color: #f1f1f1;
+}
+
+.overlay .closebtn {
+    position: absolute;
+    top: 0px;
+    right: 20px;
+    font-size: 50px;
+}
+
+/* When the height of the screen is less than 450 pixels, change the font-size of the links and position the close button again, so they don't overlap */
+@media screen and (max-height: 450px) {
+  .overlay a {font-size: 20px}
+  .overlay .closebtn {
+    font-size: 40px;
+    top: 15px;
+    right: 35px;
+  }
+}
+
+@media only screen and (max-width: 1300px) {	
+    header {
+    }
+    .main_menu_button_div {
+        text-align: center;
+    }
+    .boards {
+        margin: 30px 30px;
+    }
+    .boards, .about, .boards_big {
+        margin: 30px 30px;
+    }
+    .board_in_img {
+        height: 38vh;
+    }
+    .overlay a {
+        font-size: 1.5rem;
+    }
+    footer {
+        padding: 30px 30px;
+    }
+    footer .footer_in {
+        grid-template-columns: 2fr 1fr;
+    }
+}
+@media only screen and (max-width: 600px) {
+    header {
+        flex-direction: column;
+        padding: 10px 20px 30px 20px;
+    }
+    .main_menu_button_div {
+        text-align: center;
+    }
+    .boards {
+        grid-template-columns: repeat(1, 1fr);
+        margin: 30px 30px;
+    }
+    .boards, .about, .boards_big {
+        margin: 30px 30px;
+    }
+    .board_in_img {
+        height: 38vh;
+    }
+    .overlay a {
+        font-size: 1.5rem;
+    }
+    footer {
+        padding: 30px 30px;
+    }
+    footer .footer_in {
+        grid-template-columns: 1fr;
+    }
+}
