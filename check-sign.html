@@ -1,0 +1,11 @@
+{% if success %}
+    <div class="alert alert-success">
+    ✅ Хешування пройшло успішно! <br>
+    <strong>Base64 хеш:</strong><br>
+    <code>{{ hashBase64 }}</code>
+    </div>
+{% else %}
+    <div class="alert alert-danger">
+    ❌ Помилка: {{ error }}
+    </div>
+{% endif %}

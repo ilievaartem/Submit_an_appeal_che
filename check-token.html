@@ -1,0 +1,11 @@
+{% if success %}
+  <div class="alert alert-success">
+    ✅ Сесійний токен отримано успішно! <br>
+    <strong>Token:</strong><br>
+    <code style="word-wrap: break-word;">{{ sessionToken }}</code>
+  </div>
+{% else %}
+  <div class="alert alert-danger">
+    ❌ Помилка: {{ error }}
+  </div>
+{% endif %}
