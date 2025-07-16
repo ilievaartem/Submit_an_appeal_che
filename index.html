@@ -42,12 +42,12 @@
         <h1 class="appointments-form-structural__title">Подати звернення</h1>
         <nav class="nav-options">
             <ul>
-                <li><a href="#" class="active">Електронний</a></li>
-                <li><a href="#">Письмовий</a></li>
+                <li><a href="#" class="active" data-electronically>Електронний</a></li>
+                <li><a href="#" data-written>Письмовий</a></li>
             </ul>
         </nav>
         <div class="appointments-form-structural__block citizen-appeals-electronic">
-            <div>
+            <div class="added-block">
                 <div>
                     <p>Громадяни України можуть звернутися до Чернівецької обласної державної адміністрації та її органів із заявою, скаргою, чи пропозицією за допомогою електронного, письмового чи усного звернення.</p>
                     <p>
@@ -95,70 +95,101 @@
                     </div>
                 </section>
 
-                <h2 class="pgt">Особисті дані</h2>
-                <section aria-labelledby="data-label">
-                    <div class="form-grid">
-                        <div class="form-group">
-                            <div class="form-text">
-                                <span class="appointments-form-structural__symbol">*</span><label class="transparency">Прізвище, ім'я, по батькові (найменування)</label>
+                <div class="form-data">
+                    <h2 class="pgt">Особисті дані</h2>
+                    <section aria-labelledby="data-label">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <div class="form-text">
+                                    <span class="appointments-form-structural__symbol">*</span><label class="transparency">Прізвище, ім'я, по батькові (найменування)</label>
+                                </div>
+                                <input type="text" id="name" name="name" required />
                             </div>
-                            <input type="text" id="name" name="name" required />
-                        </div>
-                        <div class="form-group">
-                            <div class="form-text">
-                                <span class="appointments-form-structural__symbol">*</span><label class="transparency">Email</label>
+                            <div class="form-group">
+                                <div class="form-text">
+                                    <span class="appointments-form-structural__symbol">*</span><label class="transparency">Email</label>
+                                </div>
+                                <input type="email" id="email" name="email" required />
                             </div>
-                            <input type="email" id="email" name="email" required />
                         </div>
-                    </div>
-                </section>
+                    </section>
 
-                <h2 class="pgt">Місце проживання</h2>
-                <p class="transparency">Відповідно до вимог статті 5 Закону України «Про звернення громадян» у зверненні необхідно зазначити обов'язкову інформацію - повну поштову адресу.</p>
-                <section aria-labelledby="residence-label">
-                    <div class="form-grid">
-                        <div class="form-group">
-                            <div class="form-text">
-                                <span class="appointments-form-structural__symbol">*</span><label class="transparency" for="area">Район</label>
+                    <h2 class="pgt">Місце проживання</h2>
+                    <p class="transparency">Відповідно до вимог статті 5 Закону України «Про звернення громадян» у зверненні необхідно зазначити обов'язкову інформацію - повну поштову адресу.</p>
+                    <section aria-labelledby="residence-label">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <div class="form-text">
+                                    <span class="appointments-form-structural__symbol">*</span><label class="transparency" for="area">Район</label>
+                                </div>
+                                <input type="text" id="area" name="area" required aria-required="true" />
                             </div>
-                            <input type="text" id="area" name="area" required aria-required="true" />
-                        </div>
 
-                        <div class="form-group">
-                            <div class="form-text">
-                                <span class="appointments-form-structural__symbol">*</span><label class="transparency" for="locality">Населений пункт</label>
-                            </div>
-                            <input type="text" id="locality" name="locality" required aria-required="true" />
-                        </div>
+                            <div class="form-group">
+                                <div class="form-text">
+                                    <span class="appointments-form-structural__symbol">*</span><label class="transparency" for="locality">Населений пункт</label>
+                                </div>
+                                <input type="text" id="locality" name="locality" required aria-required="true" /></div>
 
-                        <div class="form-group">
-                            <div class="form-text">
-                                <span class="appointments-form-structural__symbol">*</span><label class="transparency" for="street">Вулиця та будинок</label>
+                            <div class="form-group">
+                                <div class="form-text">
+                                    <span class="appointments-form-structural__symbol">*</span><label class="transparency" for="street">Вулиця та будинок</label>
+                                </div>
+                                <input type="text" id="street" name="street" required aria-required="true" />
                             </div>
-                            <input type="text" id="street" name="street" required aria-required="true" />
-                        </div>
 
-                        <div class="form-group">
-                            <div class="form-text">
-                                <span class="appointments-form-structural__symbol">*</span><label class="transparency" for="postal">Індекс</label>
+                            <div class="form-group">
+                                <div class="form-text">
+                                    <span class="appointments-form-structural__symbol">*</span><label class="transparency" for="postal">Індекс</label>
+                                </div>
+                                <input type="number" id="postal" name="postal" required aria-required="true" />
                             </div>
-                            <input type="number" id="postal" name="postal" required aria-required="true" />
                         </div>
-                    </div>
-                </section>
+                    </section>
+                    
+                    <h2 class="pgt">Інформація про звернення</h2>
+                    <section aria-labelledby="info-label">
+                        <div class="form-grid">
+                            <div class="form-group full-width">
+                                <div class="form-text">
+                                    <span class="appointments-form-structural__symbol">*</span><label class="transparency">Суть порушеного питання, зауваження, пропозиції, заяви чи скарги, прохання чи вимоги, до кого попередньо зверталися для вирішення питання, якщо звертались раніше.</label>
+                                </div>
+                                <textarea id="text" name="text" required maxlength="4500" rows="4" cols="50"></textarea>
+                            </div>
+                        </div>
+                    </section>
+                </div>
                 
-                <h2 class="pgt">Інформація про звернення</h2>
-                <section aria-labelledby="info-label">
-                    <div class="form-grid">
-                        <div class="form-group full-width">
-                            <div class="form-text">
-                                <span class="appointments-form-structural__symbol">*</span><label class="transparency">Суть порушеного питання, зауваження, пропозиції, заяви чи скарги, прохання чи вимоги, до кого попередньо зверталися для вирішення питання, якщо звертались раніше.</label>
+                <div class="written-section hide">
+                    <div class="appointments-form-structural__info-block">
+                        <h2 class="appointments-form-structural__subtitle">Інформація про звернення</h2>
+                        <div class="appointments-form-structural__attach-block public-info-request-written-section__attach-block compact-block">
+                            <div class="appointments-form-structural__attach-label public-info-request-written-section__attach-label">
+                                <div class="appointments-form-structural__comment">
+                                    <span class="appointments-form-structural__symbol">*</span>Вкладення
+                                </div>
+                                <div class="input-with-text">
+                                    <label class="file-input-label">
+                                        <span class="appointments-form-structural__input-view" id="file-focus" tabindex="0">
+                                            Прикріпити файли (макс. 5)
+                                        </span>
+                                        <input class="appointments-form-structural__input" id="fileInput" type="file" accept=".png, .jpg, .jpeg, .docx, .pdf" multiple>
+                                    </label>
+                                    <span class="file-limit-text">Макс. 20 МБ</span>
+                                </div>
+                                <p class="appointments-form-structural__field-validation-error appointments-form-structural__error-size" id="files-max-size-error-message" hidden>
+                                    Розмір файлів перевищує 20Мб
+                                </p>
                             </div>
-                            <textarea id="text" name="text" required maxlength="4500" rows="4" cols="50"></textarea>
+                            <p class="appointments-form-structural__files-requirements public-info-request-written-section__files-requirements">
+                                Завантажте скан- або фотокопію звернення, додаткових матеріалів, необхідних для організації розгляду та вирішення питання у наступних форматах: jpg, jpeg, png, docx, pdf - 
+                                <a class="public-info-request-written-section__sample-link"target="_blank" href="https://bukoda.gov.ua/storage/app/sites/23/uploaded-files/zrazok-zayavy-new.pdf">Переглянути зразок</a>
+                            </p>
+                            <ul class="appointments-form-structural__files-list"></ul>
                         </div>
                     </div>
-                </section>
-                
+                </div>
+
                 <h2 class="pgt">Отримати відповідь на</h2>
                 <section aria-labelledby="radio-label">
                     <div class="radio-group">
@@ -206,4 +237,5 @@
         </div>
     </footer>
 </body>
+<script src="script.js"></script>
 </html>

@@ -161,7 +161,7 @@
     src: url(../fonts/e-Ukraine/e-Ukraine-Bold.eot?#iefix) format("embedded-opentype"), url(../fonts/e-Ukraine/e-Ukraine-Bold.woff2) format("woff2"), url(../fonts/e-Ukraine/e-Ukraine-Bold.woff) format("woff"), url(../fonts/e-Ukraine/e-Ukraine-Bold.ttf) format("truetype"), url(../fonts/e-Ukraine/e-Ukraine-Bold.svg#e-Ukraine-Bold) format("svg")
 }
 
-/* // ШРИФТЫ */
+/* ОСНОВНІ СТИЛІ */
 body {
     margin: 0;
     background-color: #eee;
@@ -172,11 +172,14 @@ body {
 }
 
 h2 {
-    font-family: "e-UkraineHead-light" !important;
+    font-family: "e-UkraineHead-Light" !important;
     font-size: 1.5rem;
 }
 
-/* Ільєв */
+.hide {
+    display: none;
+}
+
 .main-header {
     border-bottom: 2px solid black;
     background-color: #fff;
@@ -231,7 +234,7 @@ h2 {
 }
 
 .appointments-form-structural {
-    font-family: 'e-Ukraine-regular';
+    font-family: 'e-Ukraine-Regular';
     padding-top: 64px;
     max-width: 1280px;
     margin: 0 auto;
@@ -282,7 +285,7 @@ h2 {
 
 .appointments-form-structural__block {
     background-color: #fff;
-    padding: 20px;
+    padding: 30px;
     border: 1px solid #ddd;
     border-radius: 8px;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
@@ -302,28 +305,29 @@ h2 {
 }
 
 .appointments-form-structural__symbol {
-    color: rgb(173, 19, 19);
+    color:rgb(173, 19, 19);
     margin-right: 10px;
 }
 
 .pgt {
-    padding-top: 20px;
+    padding-top: 10px;
+    margin-bottom: 10px;
 }
 
 .form-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem 2rem;
-  max-width: 100%;
-  margin-top: 1rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem 2rem;
+    max-width: 100%;
+    margin-top: 1.5rem;
 }
 
 .form-group {
-  display: flex;
-  flex-direction: column;
+    display: flex;
+    flex-direction: column;
 }
 
-.form-text{
+.form-text {
     display: flex;
     flex-direction: row;
 }
@@ -340,9 +344,9 @@ h2 {
     background-repeat: no-repeat;
     background-position: right 0.75rem center;
     background-size: 12px;
-    width: 100%; 
+    width: 100%;
     max-width: 100%;
-    word-wrap: break-word; 
+    word-wrap: break-word;
     overflow-wrap: break-word;
     white-space: normal;
 }
@@ -357,7 +361,7 @@ h2 {
     background-color: #fff;
     color: #000;
     word-wrap: break-word;
-    white-space: normal; 
+    white-space: normal;
 }
 
 .form-selector option:checked {
@@ -366,12 +370,12 @@ h2 {
 }
 
 .full-width {
-  grid-column: span 2;
+    grid-column: span 2;
 }
 
 .transparency {
-  font-weight: 600;
-  opacity: 0.7;
+    font-weight: 600;
+    opacity: 0.7;
 }
 
 input[type="text"],
@@ -389,21 +393,148 @@ select.form-selector {
 }
 
 #text {
-    width: auto; 
-    max-width: 100%; 
+    width: auto;
+    max-width: 100%;
     height: 250px;
     resize: vertical;
 }
 
+.written-section {
+    margin-top: 1rem;
+}
+
+.appointments-form-structural__attach-block {
+    margin-top: 1rem;
+    padding: 15px;
+    background-color: #fff;
+    border-radius: 6px;
+    max-width: 100%;
+    width: auto;
+    margin-left: auto;
+    margin-right: auto;
+    box-sizing: border-box;
+}
+
+.appointments-form-structural__attach-label,
+.appointments-form-structural__files-requirements {
+    width: 100%;
+}
+
+.appointments-form-structural__comment {
+    font-size: 1rem;
+    color: #000;
+    margin-bottom: 0.5rem;
+}
+
+.appointments-form-structural__input-view {
+    display: inline-block;
+    padding: 0.75rem;
+    font-size: 1rem;
+    border: none;
+    background-color: #f7f6fb;
+    cursor: pointer;
+    border-radius: 6px;
+    min-width: 200px;
+    text-align: left;
+}
+
+.input-with-text {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 0.5rem;
+}
+
+.file-limit-text {
+    font-size: 1rem;
+    color: #555;
+    white-space: nowrap;
+}
+
+.file-input-label {
+    display: inline-block;
+    position: relative;
+    cursor: pointer;
+}
+
+.appointments-form-structural__input {
+    position: absolute;
+    opacity: 0;
+    width: 100%;
+    height: 100%;
+    top: 0;
+    left: 0;
+    cursor: pointer;
+}
+
+.appointments-form-structural__attach-label label {
+    display: inline-block;
+    width: 100%;
+    max-width: 300px;
+}
+
+.appointments-form-structural__clip-icon {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 25px;
+    height: 24px;
+}
+
+.appointments-form-structural__files-requirements {
+    font-size: 0.875rem;
+    color: #555;
+    margin-top: 0.5rem;
+    line-height: 1.4;
+}
+
+.appointments-form-structural__files-list {
+    list-style: none;
+    padding: 0;
+    margin-top: 0.5rem;
+    max-width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.appointments-form-structural__files-list-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 5px;
+    background-color: #f7f6fb;
+    border-radius: 4px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.appointments-form-structural__files-cross-icon {
+    cursor: pointer;
+}
+
+.appointments-form-structural__field-validation-error {
+    font-size: 0.875rem;
+    color: #d32f2f;
+    margin-top: 0.25rem;
+}
+
+.compact-block {
+    margin-top: 0;
+    padding-top: 0;
+}
+
 .description {
-  color: #555;
-  margin-bottom: 1rem;
+    color: #555;
+    margin-bottom: 1rem;
 }
 
 .radio-group {
     display: flex;
     gap: 2rem;
     margin-top: 1rem;
+    margin-bottom: 1rem;
     align-items: center;
 }
 
@@ -453,8 +584,8 @@ select.form-selector {
 .submit-btn {
     display: flex;
     align-items: center;
-    gap: 1.75rem; 
-    padding: 0.8rem 2rem 0.8rem 1rem;;
+    gap: 1.75rem;
+    padding: 0.8rem 2rem 0.8rem 1rem;
     font-size: 1.25rem;
     border-radius: 8px;
     border: none;
@@ -466,7 +597,7 @@ select.form-selector {
 }
 
 .submit-btn img.btn-icon {
-    width: 2.5rem; 
+    width: 2.5rem;
     height: 2.5rem;
 }
 
@@ -578,20 +709,20 @@ select.form-selector {
 
 /* When the height of the screen is less than 450 pixels, change the font-size of the links and position the close button again, so they don't overlap */
 @media screen and (max-height: 450px) {
-  .overlay a {font-size: 20px}
-  .overlay .closebtn {
-    font-size: 40px;
-    top: 15px;
-    right: 35px;
-  }
+    .overlay a {font-size: 20px}
+    .overlay .closebtn {
+        font-size: 40px;
+        top: 15px;
+        right: 35px;
+    }
 }
 
-@media only screen and (max-width: 1300px) {	
+@media only screen and (max-width: 1300px) {       
     header {
     }
-    .main_menu_button_div {
+    .main_menu_button_div {        
         text-align: center;
-    }
+    }    
     .boards {
         margin: 30px 30px;
     }
