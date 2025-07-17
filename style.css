@@ -381,6 +381,7 @@ h2 {
 input[type="text"],
 input[type="email"],
 input[type="number"],
+input[type="tel"],
 textarea,
 select.form-selector {
     padding: 0.75rem;
@@ -575,6 +576,59 @@ select.form-selector {
     font-size: 1.25rem;
     color: #000;
     font-family: "e-Ukraine";
+}
+
+.consent-group {
+    display: flex;
+    align-items: flex-start;
+    margin-top: 1rem;
+    padding: 0.75rem;
+    background-color: #f7f6fb;
+    border-radius: 6px;
+    max-width: 35.5rem;
+}
+
+.consent-group input[type="checkbox"] {
+    width: 1.5rem;
+    height: 1.5rem;
+    margin-right: 0.75rem;
+    cursor: pointer;
+    appearance: none;
+    border: 2px solid #ccc;
+    border-radius: 4px;
+    position: relative;
+    flex-shrink: 0;
+    align-self: center
+}
+
+.consent-group input[type="checkbox"]:checked {
+    border-color: #000;
+    background-color: #000;
+}
+
+.consent-group input[type="checkbox"]:checked::after {
+    content: '';
+    position: absolute;
+    width: 0.3rem;
+    height: 0.8rem;
+    border: solid white;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+    top: 5%;
+    left: 60%;
+    margin-left: -0.3rem;
+}
+
+.consent-label {
+    font-size: 1rem;
+    color: #000;
+    line-height: 1.5;
+    padding: 0.25rem;
+    flex-grow: 1;
+}
+
+#phone-block .form-group:nth-child(2) .form-text {
+    margin-top: 30px; 
 }
 
 .submit-container {

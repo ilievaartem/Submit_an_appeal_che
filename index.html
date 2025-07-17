@@ -33,7 +33,7 @@
                     <img alt="Логотип інстаграму" src="instagram.png" />
                 </a>
                 <a aria-label="Пошук по сайту" href="">
-                    <img alt="Лупа пошуку   " src="search_header_new.png" />
+                    <img alt="Лупа пошуку" src="search_header_new.png" />
                 </a>
             </div>
         </div>
@@ -129,7 +129,8 @@
                                 <div class="form-text">
                                     <span class="appointments-form-structural__symbol">*</span><label class="transparency" for="locality">Населений пункт</label>
                                 </div>
-                                <input type="text" id="locality" name="locality" required aria-required="true" /></div>
+                                <input type="text" id="locality" name="locality" required aria-required="true" />
+                            </div>
 
                             <div class="form-group">
                                 <div class="form-text">
@@ -183,7 +184,7 @@
                             </div>
                             <p class="appointments-form-structural__files-requirements public-info-request-written-section__files-requirements">
                                 Завантажте скан- або фотокопію звернення, додаткових матеріалів, необхідних для організації розгляду та вирішення питання у наступних форматах: jpg, jpeg, png, docx, pdf - 
-                                <a class="public-info-request-written-section__sample-link"target="_blank" href="https://bukoda.gov.ua/storage/app/sites/23/uploaded-files/zrazok-zayavy-new.pdf">Переглянути зразок</a>
+                                <a class="public-info-request-written-section__sample-link" target="_blank" href="https://bukoda.gov.ua/storage/app/sites/23/uploaded-files/zrazok-zayavy-new.pdf">Переглянути зразок</a>
                             </p>
                             <ul class="appointments-form-structural__files-list"></ul>
                         </div>
@@ -191,22 +192,54 @@
                 </div>
 
                 <h2 class="pgt">Отримати відповідь на</h2>
-                <section aria-labelledby="radio-label">
+                <section aria-labelledby="radio-label" class="response-section">
                     <div class="radio-group">
                         <label>
                             <input type="radio" id="contact_choice1" name="contact" value="email" required>
                             <span class="radio-label">Email</span>
                         </label>
                         <label>
-                            <input type="radio" id="contact_choice2" name="contact" value="phone">
+                            <input type="radio" id="contact_choice2" name="contact" value="mail">
                             <span class="radio-label">Поштовий адрес</span>
                         </label>
                         <label>
-                            <input type="radio" id="contact_choice3" name="contact" value="mail">
+                            <input type="radio" id="contact_choice3" name="contact" value="phone">
                             <span class="radio-label">Отримати особисто</span>
                         </label>
                     </div>
+                    <div id="response-fields" class="hide"></div>
                 </section>
+
+                <div id="consent-block" class="hide">
+                    <div class="consent-group">
+                        <input type="checkbox" id="response-consent-mail" name="response-consent-mail" required />
+                        <label class="transparency consent-label" for="response-consent-mail">
+                            Реєструючи звернення, даю згоду на обробку персональних даних
+                        </label>
+                    </div>
+                </div>
+
+                <div id="phone-block" class="hide">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <div class="form-text">
+                                <span class="appointments-form-structural__symbol">*</span><label class="transparency" for="response-phone">Телефон</label>
+                            </div>
+                            <input type="tel" id="response-phone" name="response-phone" required aria-required="true" placeholder="+38 (000) 000-00-00" />
+                        </div>
+                        <div class="form-group">
+                            <div class="form-text">
+                                <label class="transparency" for="phone-note">На цей номер ми повідомимо вам про готовність вашого звернення і куди звернутися, щоб його забрати.</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="consent-group">
+                        <input type="checkbox" id="response-consent-mail" name="response-consent-mail" required />
+                        <label class="transparency consent-label" for="response-consent-mail">
+                            Реєструючи звернення, даю згоду на обробку персональних даних
+                        </label>
+                    </div>
+                </div>
 
                 <div class="submit-container">
                     <button type="submit" class="submit-btn">
