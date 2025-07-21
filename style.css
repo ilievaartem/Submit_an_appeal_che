@@ -176,10 +176,6 @@ h2 {
     font-size: 1.5rem;
 }
 
-.hide {
-    display: none;
-}
-
 .main-header {
     border-bottom: 2px solid black;
     background-color: #fff;
@@ -233,11 +229,16 @@ h2 {
     cursor: pointer;
 }
 
+.hide {
+    display: none;
+}
+
 .appointments-form-structural {
     font-family: 'e-Ukraine-Regular';
     padding-top: 64px;
     max-width: 1280px;
     margin: 0 auto;
+    margin-bottom: 30px;
     padding: 0 20px;
 }
 
@@ -245,6 +246,7 @@ h2 {
     font-size: 56px;
     line-height: 67px;
     margin-bottom: 40px;
+    margin-top: 5px;
     padding-left: 0;
     text-align: center;
     color: #000;
@@ -254,7 +256,7 @@ h2 {
 .nav-options {
     display: flex;
     justify-content: center;
-    margin-bottom: 40px;
+    margin-bottom: 20px;
 }
 
 .nav-options ul {
@@ -305,7 +307,7 @@ h2 {
 }
 
 .appointments-form-structural__symbol {
-    color:rgb(173, 19, 19);
+    color: rgb(173, 19, 19);
     margin-right: 10px;
 }
 
@@ -400,13 +402,28 @@ select.form-selector {
     resize: vertical;
 }
 
+.public-info-request-written-section__info-block {
+    border: none;
+    background-color: #f7f6fb;
+    padding: 10px;
+    margin: 10px 0;
+}
+
+.public-info-request-written-section__info-block li {
+    margin-bottom: 15px;
+}
+
+.public-info-request-written-section__info-block li:last-child {
+    margin-bottom: 0;
+}
+
 .written-section {
     margin-top: 1rem;
 }
 
 .appointments-form-structural__attach-block {
     margin-top: 1rem;
-    padding: 15px;
+    padding: 15px 0 0 0;
     background-color: #fff;
     border-radius: 6px;
     max-width: 100%;
@@ -523,7 +540,7 @@ select.form-selector {
 
 .compact-block {
     margin-top: 0;
-    padding-top: 0;
+    padding-bottom: 0;
 }
 
 .description {
@@ -598,7 +615,7 @@ select.form-selector {
     border-radius: 4px;
     position: relative;
     flex-shrink: 0;
-    align-self: center
+    align-self: center;
 }
 
 .consent-group input[type="checkbox"]:checked {
@@ -653,6 +670,11 @@ select.form-selector {
 .submit-btn img.btn-icon {
     width: 2.5rem;
     height: 2.5rem;
+}
+
+.submit-btn:disabled {
+    background-color: #ccc !important;
+    cursor: not-allowed !important;
 }
 
 .submit-btn:enabled {

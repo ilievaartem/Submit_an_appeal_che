@@ -2,22 +2,93 @@
 
 window.addEventListener('DOMContentLoaded', () => {
     const letter = document.querySelector('[data-written]'),
-            eLetter = document.querySelector('[data-electronically]'),
-            form = document.querySelector('.form-data'),
-            section = document.querySelector('.added-block'),
-            writtenSection = document.querySelector('.written-section'),
-            fileInput = document.getElementById('fileInput'),
-            filesList = document.querySelector('.appointments-form-structural__files-list'),
-            formElement = document.querySelector('form'),
-            maxSize = 20 * 1024 * 1024,
-            maxFiles = 5,
-            responseFields = document.getElementById('response-fields'),
-            consentBlock = document.getElementById('consent-block'),
-            phoneBlock = document.getElementById('phone-block'),
-            radios = document.querySelectorAll('.radio-group input[type="radio"]');
+          eLetter = document.querySelector('[data-electronically]'),
+          form = document.querySelector('.form-data'),
+          section = document.querySelector('.added-block'),
+          writtenSection = document.querySelector('.written-section'),
+          fileInput = document.getElementById('fileInput'),
+          filesList = document.querySelector('.appointments-form-structural__files-list'),
+          formElement = document.querySelector('form'),
+          choiceSelect = document.getElementById('choice'),
+          maxSize = 20 * 1024 * 1024,
+          maxFiles = 5,
+          responseFields = document.getElementById('response-fields'),
+          consentBlock = document.getElementById('consent-block'),
+          phoneBlock = document.getElementById('phone-block'),
+          radios = document.querySelectorAll('.radio-group input[type="radio"]'),
+          submitBtn = document.querySelector('.submit-btn');
 
     let addedBlock = null;
 
+    // Функція оновлення атрибуту required
+    function updateRequiredAttributes() {
+        const allRequiredInputs = formElement.querySelectorAll('[required]');
+        allRequiredInputs.forEach(input => {
+            if (input.closest('.hide') || !input.offsetParent) {
+                input.removeAttribute('required');
+            }
+        });
+
+        if (!form.classList.contains('hide')) {
+            document.querySelectorAll('#choice, #name, #email, #area, #locality, #street, #postal, #text, #consent').forEach(item => {
+                item.setAttribute('required', '');
+            });
+        }
+        if (!writtenSection.classList.contains('hide')) {
+            const fileInput = document.getElementById('fileInput');
+            if (fileInput && fileInput.offsetParent) {
+                fileInput.setAttribute('required', '');
+            }
+        }
+        const contactMethod = document.querySelector('input[name="response-method"]:checked');
+        if (contactMethod) {
+            switch (contactMethod.value) {
+                case 'email':
+                    document.getElementById('email').setAttribute('required', '');
+                    ['area', 'locality', 'street', 'postal', 'response-phone'].forEach(id => document.getElementById(id)?.removeAttribute('required'));
+                    break;
+                case 'mail':
+                    ['area', 'locality', 'street', 'postal'].forEach(id => document.getElementById(id)?.setAttribute('required', ''));
+                    document.getElementById('email')?.removeAttribute('required');
+                    document.getElementById('response-phone')?.removeAttribute('required');
+                    break;
+                case 'phone':
+                    document.getElementById('response-phone').setAttribute('required', '');
+                    document.getElementById('email')?.removeAttribute('required');
+                    ['area', 'locality', 'street', 'postal'].forEach(id => document.getElementById(id)?.removeAttribute('required'));
+                    break;
+            }
+        }
+    }
+
+    // Функція перевірки валідації форми
+    function checkFormValidity() {
+        let isValid = true;
+        console.clear();
+
+        const requiredFields = formElement.querySelectorAll('[required]:not([type="radio"])');
+        requiredFields.forEach(field => {
+            if (!field.value || field.value.trim() === '' || (field.type === 'checkbox' && !field.checked)) {
+                console.log('Invalid field', field.id || field.name);
+                isValid = false;
+            }
+        });
+
+        const contactMethod = document.querySelector('input[name="response-method"]:checked');
+        if (!contactMethod) {
+            console.log('No contact method selected');
+            isValid = false;
+        }
+
+        if (!writtenSection.classList.contains('hide') && filesList.children.length === 0) {
+            console.log('No files uploaded');
+            isValid = false;
+        }
+
+        console.log('Form is valid:', isValid);
+        submitBtn.disabled = !isValid;
+    }
+    
     // Функція для налаштування обробників радіокнопок
     function setupRadioHandlers() {
         radios.forEach(radio => {
@@ -27,22 +98,15 @@ window.addEventListener('DOMContentLoaded', () => {
 
     // Функція обробки зміни радіокнопок
     function handleRadioChange() {
-        responseFields.innerHTML = '';
         const radio = this;
         if (radio.checked) {
             if (eLetter.classList.contains('active')) {
                 if (radio.value === 'phone') {
-                    const phoneClone = phoneBlock.cloneNode(true);
-                    phoneClone.classList.remove('hide');
-                    responseFields.appendChild(phoneClone);
+                    phoneBlock.classList.remove('hide');
                 } else {
-                    const consentClone = consentBlock.cloneNode(true);
-                    consentClone.classList.remove('hide');
-                    const checkbox = consentClone.querySelector('input[type="checkbox"]');
-                    checkbox.id = `consent-${radio.value}`;
-                    checkbox.name = `consent-${radio.value}`;
-                    responseFields.appendChild(consentClone);
+                    phoneBlock.classList.add('hide');
                 }
+                responseFields.innerHTML = ''; // Не додаємо зайвих полів
             } else if (letter.classList.contains('active')) {
                 let info = document.createElement('div');
                 switch (radio.value) {
@@ -57,13 +121,8 @@ window.addEventListener('DOMContentLoaded', () => {
                                     <input type="email" id="response-email" name="response-email" required />
                                 </div>
                             </div>
-                            <div class="consent-group">
-                                <input type="checkbox" id="response-consent-email" name="response-consent-email" required />
-                                <label class="transparency consent-label" for="response-consent-email">
-                                    Реєструючи звернення, даю згоду на обробку персональних даних
-                                </label>
-                            </div>
                         `;
+                        phoneBlock.classList.add('hide');
                         break;
                     case 'mail':
                         info.innerHTML = `
@@ -97,23 +156,19 @@ window.addEventListener('DOMContentLoaded', () => {
                                     <input type="number" id="response-postal" name="response-postal" required />
                                 </div>
                             </div>
-                            <div class="consent-group">
-                                <input type="checkbox" id="response-consent-mail" name="response-consent-mail" required />
-                                <label class="transparency consent-label" for="response-consent-mail">
-                                    Реєструючи звернення, даю згоду на обробку персональних даних
-                                </label>
-                            </div>
                         `;
+                        phoneBlock.classList.add('hide');
                         break;
                     case 'phone':
-                        const phoneClone = phoneBlock.cloneNode(true);
-                        phoneClone.classList.remove('hide');
-                        info.appendChild(phoneClone);
+                        phoneBlock.classList.remove('hide');
                         break;
                 }
-                responseFields.appendChild(info);
+                responseFields.innerHTML = '';
+                if (info.innerHTML) responseFields.appendChild(info);
             }
             responseFields.classList.remove('hide');
+            updateRequiredAttributes();
+            checkFormValidity();
         }
     }
 
@@ -125,6 +180,8 @@ window.addEventListener('DOMContentLoaded', () => {
         writtenSection.classList.remove('hide');
         responseFields.innerHTML = '';
         radios.forEach(radio => radio.checked = false);
+        phoneBlock.classList.add('hide');
+        consentBlock.classList.remove('hide');
 
         if (addedBlock) {
             addedBlock.remove();
@@ -151,6 +208,8 @@ window.addEventListener('DOMContentLoaded', () => {
             </div>
         `;
         section.appendChild(addedBlock);
+        updateRequiredAttributes();
+        checkFormValidity();
     }
 
     // Функція обробки кліку на електронне звернення
@@ -161,11 +220,15 @@ window.addEventListener('DOMContentLoaded', () => {
         writtenSection.classList.add('hide');
         responseFields.innerHTML = '';
         radios.forEach(radio => radio.checked = false);
+        phoneBlock.classList.add('hide');
+        consentBlock.classList.remove('hide');
 
         if (addedBlock) {
             addedBlock.remove();
             addedBlock = null;
         }
+        updateRequiredAttributes();
+        checkFormValidity();
     }
 
     // Функція обробки завантаження файлів
@@ -206,12 +269,16 @@ window.addEventListener('DOMContentLoaded', () => {
         });
 
         fileInput.value = '';
+        updateRequiredAttributes();
+        checkFormValidity();
     }
 
     // Функція видалення файлу
     function removeFile(id) {
         const fileItem = document.getElementById(id);
         if (fileItem) fileItem.remove();
+        updateRequiredAttributes();
+        checkFormValidity();
     }
 
     // Функція обробки відправки форми
@@ -223,7 +290,20 @@ window.addEventListener('DOMContentLoaded', () => {
             size: item.querySelector('.appointments-form-structural__file-size').textContent
         }));
 
-        console.log('Form Data:', Object.fromEntries(formData));
+        // Фільтруємо FormData, залишаючи лише актуальні поля
+        const filteredData = {};
+        const contactMethod = document.querySelector('input[name="response-method"]:checked')?.value;
+        for (let [key, value] of formData.entries()) {
+            if (key === 'response-method' || 
+                (contactMethod === 'email' && key === 'email') ||
+                (contactMethod === 'mail' && ['area', 'locality', 'street', 'postal'].includes(key)) ||
+                (contactMethod === 'phone' && key === 'response-phone') ||
+                key === 'consent') {
+                filteredData[key] = value;
+            }
+        }
+
+        console.log('Form Data:', filteredData);
         console.log('Uploaded Files:', uploadedFiles);
     }
 
@@ -243,10 +323,12 @@ window.addEventListener('DOMContentLoaded', () => {
     fileInput.addEventListener('change', handleFileUpload);
     formElement.addEventListener('submit', handleFormSubmit);
     window.removeFile = removeFile;
-
-        // Логіка для PHP
-        // fetch('/submit', { method: 'POST', body: formData })
-        //     .then(response => response.json())
-        //     .then(data => console.log(data))
-        //     .catch(error => console.error('Error:', error));
+    updateRequiredAttributes();
+    checkFormValidity();
 });
+
+    // Логіка для PHP (тимчасово закоментована)
+    // fetch('/submit', { method: 'POST', body: formData })
+    //     .then(response => response.json())
+    //     .then(data => console.log(data))
+    //     .catch(error => console.error('Error:', error));
