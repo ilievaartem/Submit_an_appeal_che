@@ -524,7 +524,7 @@ select.form-selector {
     padding: 5px;
     background-color: #f7f6fb;
     border-radius: 4px;
-    width: 100%;
+    width: fit-content;
     box-sizing: border-box;
 }
 
@@ -536,6 +536,10 @@ select.form-selector {
     font-size: 0.875rem;
     color: #d32f2f;
     margin-top: 0.25rem;
+}
+
+#files-max-size-error-message {
+    color: #d32f2f;
 }
 
 .compact-block {
@@ -650,9 +654,32 @@ select.form-selector {
 
 .submit-container {
     margin-top: 1.5rem;
+    display: flex;
+    justify-content: flex-start;
 }
 
 .submit-btn {
+    padding: 0.8rem 2rem;
+    font-size: 1.25rem;
+    border-radius: 24px;
+    border: none;
+    background-color: #000;
+    color: #fff;
+    cursor: pointer;
+    font-family: "e-Ukraine";
+    transition: background-color 0.3s ease, transform 0.2s ease;
+}
+
+.submit-btn:hover {
+    background-color: #333;
+    transform: scale(1.05);
+}
+
+.submit-btn:active {
+    transform: scale(0.95);
+}
+
+.sign-btn {
     display: flex;
     align-items: center;
     gap: 1.75rem;
@@ -667,17 +694,17 @@ select.form-selector {
     transition: background-color 0.3s ease;
 }
 
-.submit-btn img.btn-icon {
+.sign-btn img.btn-icon {
     width: 2.5rem;
     height: 2.5rem;
 }
 
-.submit-btn:disabled {
+.sign-btn:disabled {
     background-color: #ccc !important;
     cursor: not-allowed !important;
 }
 
-.submit-btn:enabled {
+.sign-btn:enabled {
     background-color: #000;
     cursor: pointer;
 }

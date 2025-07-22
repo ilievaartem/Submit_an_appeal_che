@@ -58,7 +58,7 @@
                     <span class="appointments-form-structural__symbol">*</span>Позначає обов'язкове поле
                 </p>
             </div>
-            <form>
+            <form enctype="multipart/form-data">
                 <h2 class="pgt">Отримувач звернення</h2>
                 <section aria-labelledby="select-label">
                     <div class="form-grid">
@@ -71,25 +71,22 @@
                                 <hr />
                                 <option value="apparat">Апарат</option>
                                 <option value="dep-agro">Департамент агропромислового розвитку</option>
-                                <option value="dep-arch">Департамент архітектури та розвитку містобудування</option>
                                 <option value="dep-road">Департамент дорожнього господарства</option>
-                                <option value="dep-eco">Департамент екології та природних ресурсів</option>
-                                <option value="dep-econ">Департамент економічної політики</option>
+                                <option value="dep-eco">Департамент економічної політики</option>
                                 <option value="dep-culture">Департамент з питань культури, національностей та релігій</option>
                                 <option value="dep-safety">Департамент з питань цивільного захисту</option>
-                                <option value="dep-comm">Департамент комунікацій та внутрішньої політики</option>
                                 <option value="dep-int">Департамент міжнародного співробітництва</option>
                                 <option value="dep-edu">Департамент освіти і науки</option>
                                 <option value="dep-health">Департамент охорони здоров’я</option>
-                                <option value="dep-energy">Департамент паливно-енергетичного комплексу, енергоефективності та житлово-комунального господарства</option>
+                                <option value="dep-energy">Департамент житлово-комунального господарства та енергоефективності</option>
                                 <option value="dep-social">Департамент соціального захисту населення</option>
-                                <option value="dep-sport">Департамент спорту, молоді та туризму</option>
                                 <option value="dep-fin">Департамент фінансів</option>
-                                <option value="state-arch">Державний архів Львівської області</option>
+                                <option value="state-arch">Державний архів Чернівецької області</option>
                                 <option value="child-service">Служба у справах дітей</option>
-                                <option value="dep-build">Управління капітального будівництва</option>
                                 <option value="dep-digital">Управління з цифрового розвитку, цифрових трансформацій і цийровізації</option>
                                 <option value="dep-vet">Управління з питань ветеранської політики</option>
+                                <option value="dep-build">Управління капітального будівництва</option>
+                                <option value="dep-sport">Управління молоді та спорту</option>
                             </select>
                         </div>  
                     </div>
@@ -192,55 +189,56 @@
                 </div>
 
                 <h2 class="pgt">Отримати відповідь на</h2>
-                    <section aria-labelledby="radio-label" class="response-section">
-                        <div class="radio-group">
-                            <label>
-                                <input type="radio" id="response-consent-email" name="response-method" value="email">
-                                <span class="radio-label">Email</span>
-                            </label>
-                            <label>
-                                <input type="radio" id="response-consent-mail" name="response-method" value="mail">
-                                <span class="radio-label">Поштовий адрес</span>
-                            </label>
-                            <label>
-                                <input type="radio" id="response-consent-phone" name="response-method" value="phone">
-                                <span class="radio-label">Отримати особисто</span>
-                            </label>
-                        </div>
-                        <div id="response-fields" class="hide"></div>
-                    </section>
+                <section aria-labelledby="radio-label" class="response-section">
+                    <div class="radio-group">
+                        <label>
+                            <input type="radio" id="response-consent-email" name="response-method" value="email">
+                            <span class="radio-label">Email</span>
+                        </label>
+                        <label>
+                            <input type="radio" id="response-consent-mail" name="response-method" value="mail">
+                            <span class="radio-label">Поштовий адрес</span>
+                        </label>
+                        <label>
+                            <input type="radio" id="response-consent-phone" name="response-method" value="phone">
+                            <span class="radio-label">Отримати особисто</span>
+                        </label>
+                    </div>
+                    <div id="response-fields" class="hide"></div>
+                </section>
 
-                    <div id="phone-block" class="hide">
-                        <div class="form-grid">
-                            <div class="form-group">
-                                <div class="form-text">
-                                    <span class="appointments-form-structural__symbol">*</span><label class="transparency" for="response-phone">Телефон</label>
-                                </div>
-                                <input type="tel" id="response-phone" name="response-phone" placeholder="+38 (000) 000-00-00" />
+                <div id="phone-block" class="hide">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <div class="form-text">
+                                <span class="appointments-form-structural__symbol">*</span><label class="transparency" for="response-phone">Телефон</label>
                             </div>
-                            <div class="form-group">
-                                <div class="form-text">
-                                    <label class="transparency" for="phone-note">На цей номер ми повідомимо вам про готовність вашого звернення і куди звернутися, щоб його забрати.</label>
-                                </div>
+                            <input type="tel" id="response-phone" name="response-phone" placeholder="+38 (000) 000-00-00" />
+                        </div>
+                        <div class="form-group">
+                            <div class="form-text">
+                                <label class="transparency" for="phone-note">На цей номер ми повідомимо вам про готовність вашого звернення і куди звернутися, щоб його забрати.</label>
                             </div>
                         </div>
                     </div>
+                </div>
 
-                    <div id="consent-block">
-                        <div class="consent-group">
-                            <input type="checkbox" id="consent" name="consent" required />
-                            <label class="transparency consent-label" for="consent">
-                                Реєструючи звернення, даю згоду на обробку персональних даних
-                            </label>
-                        </div>
+                <div id="consent-block">
+                    <div class="consent-group">
+                        <input type="checkbox" id="consent" name="consent" required />
+                        <label class="transparency consent-label" for="consent">
+                            Реєструючи звернення, даю згоду на обробку персональних даних
+                        </label>
                     </div>
+                </div>
                 
                 <div class="submit-container">
-                    <button type="submit" class="submit-btn" >
-                        <img src="sign_action.svg" alt="Дія.Підпис" class="btn-icon">
+                    <button type="submit" class="sign-btn" id="sign-btn">
+                        <img src="{{ 'assets/images/sign_action.svg' | theme }}" alt="Дія.Підпис" class="btn-icon">
                         Підписати за допомогою 
                         <br />Дія.Підпису
                     </button>
+                    <button type="submit" class="submit-btn hide" id="submit-btn">Відправити</button>
                 </div>
             </form>
         </div>
