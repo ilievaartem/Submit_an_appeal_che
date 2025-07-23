@@ -312,6 +312,12 @@ h2 {
 }
 
 .pgt {
+    display: flex;
+    align-items: center;
+    padding-top: 1rem;
+}
+
+.pgt-mb {
     padding-top: 10px;
     margin-bottom: 10px;
 }
@@ -556,7 +562,7 @@ select.form-selector {
     display: flex;
     gap: 2rem;
     margin-top: 1rem;
-    margin-bottom: 1rem;
+    /* margin-bottom: 1rem; */
     align-items: center;
 }
 
@@ -602,7 +608,7 @@ select.form-selector {
 .consent-group {
     display: flex;
     align-items: flex-start;
-    margin-top: 1rem;
+    /* margin-top: 1rem; */
     padding: 0.75rem;
     background-color: #f7f6fb;
     border-radius: 6px;
@@ -653,7 +659,7 @@ select.form-selector {
 }
 
 .submit-container {
-    margin-top: 1.5rem;
+    margin-top: 1rem;
     display: flex;
     justify-content: flex-start;
 }
@@ -670,12 +676,12 @@ select.form-selector {
     transition: background-color 0.3s ease, transform 0.2s ease;
 }
 
-.submit-btn:hover {
+.submit-btn:hover:not(:disabled) {
     background-color: #333;
     transform: scale(1.05);
 }
 
-.submit-btn:active {
+.submit-btn:active:not(:disabled) {
     transform: scale(0.95);
 }
 
@@ -684,14 +690,20 @@ select.form-selector {
     align-items: center;
     gap: 1.75rem;
     padding: 0.8rem 2rem 0.8rem 1rem;
+    margin-top: 0.5rem;
     font-size: 1.25rem;
     border-radius: 8px;
     border: none;
-    background-color: #ccc;
+    background-color: #000;
     color: #fff;
-    cursor: not-allowed;
+    cursor: pointer;
     font-family: "e-Ukraine";
     transition: background-color 0.3s ease;
+}
+
+.sign-btn:disabled {
+    background-color: #ccc;
+    cursor: not-allowed;
 }
 
 .sign-btn img.btn-icon {
@@ -699,14 +711,9 @@ select.form-selector {
     height: 2.5rem;
 }
 
-.sign-btn:disabled {
-    background-color: #ccc !important;
-    cursor: not-allowed !important;
-}
-
-.sign-btn:enabled {
-    background-color: #000;
-    cursor: pointer;
+.submit-btn:disabled {
+    background-color: #ccc;
+    cursor: not-allowed;
 }
 
 .main-footer {

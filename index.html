@@ -59,7 +59,7 @@
                 </p>
             </div>
             <form enctype="multipart/form-data">
-                <h2 class="pgt">Отримувач звернення</h2>
+                <h2 class="pgt-mb">Отримувач звернення</h2>
                 <section aria-labelledby="select-label">
                     <div class="form-grid">
                         <div class="form-group">
@@ -93,7 +93,7 @@
                 </section>
 
                 <div class="form-data">
-                    <h2 class="pgt">Особисті дані</h2>
+                    <h2 class="pgt-mb">Особисті дані</h2>
                     <section aria-labelledby="data-label">
                         <div class="form-grid">
                             <div class="form-group">
@@ -111,7 +111,7 @@
                         </div>
                     </section>
 
-                    <h2 class="pgt">Місце проживання</h2>
+                    <h2 class="pgt-mb">Місце проживання</h2>
                     <p class="transparency">Відповідно до вимог статті 5 Закону України «Про звернення громадян» у зверненні необхідно зазначити обов'язкову інформацію - повну поштову адресу.</p>
                     <section aria-labelledby="residence-label">
                         <div class="form-grid">
@@ -145,7 +145,7 @@
                         </div>
                     </section>
                     
-                    <h2 class="pgt">Інформація про звернення</h2>
+                    <h2 class="pgt-mb">Інформація про звернення</h2>
                     <section aria-labelledby="info-label">
                         <div class="form-grid">
                             <div class="form-group full-width">
@@ -160,7 +160,7 @@
                 
                 <div class="written-section hide">
                     <div class="appointments-form-structural__info-block">
-                        <h2 class="pgt">Інформація про звернення</h2>
+                        <h2 class="pgt-mb">Інформація про звернення</h2>
                         <div class="appointments-form-structural__attach-block public-info-request-written-section__attach-block compact-block">
                             <div class="appointments-form-structural__attach-label public-info-request-written-section__attach-label">
                                 <div class="appointments-form-structural__comment">
@@ -171,7 +171,7 @@
                                         <span class="appointments-form-structural__input-view" id="file-focus" tabindex="0">
                                             Прикріпити файли (макс. 5)
                                         </span>
-                                        <input class="appointments-form-structural__input" id="fileInput" type="file" accept=".png, .jpg, .jpeg, .docx, .pdf" multiple>
+                                        <input class="appointments-form-structural__input" id="fileInput" type="file" name="files[]" accept=".png, .jpg, .jpeg, .docx, .pdf" multiple>
                                     </label>
                                     <span class="file-limit-text">Макс. 20 МБ</span>
                                 </div>
@@ -188,7 +188,7 @@
                     </div>
                 </div>
 
-                <h2 class="pgt">Отримати відповідь на</h2>
+                <h2 class="pgt-mb">Отримати відповідь на</h2>
                 <section aria-labelledby="radio-label" class="response-section">
                     <div class="radio-group">
                         <label>
@@ -223,15 +223,16 @@
                     </div>
                 </div>
 
-                <div id="consent-block">
+                <div class="form-grid" id="consent-block">
                     <div class="consent-group">
                         <input type="checkbox" id="consent" name="consent" required />
                         <label class="transparency consent-label" for="consent">
                             Реєструючи звернення, даю згоду на обробку персональних даних
                         </label>
                     </div>
+                    <div class="g-recaptcha hide" data-sitekey="6LcsZIsrAAAAAB08cgoeQwqcX7g4oSKpm7-dEbZj"></div>    
                 </div>
-                
+
                 <div class="submit-container">
                     <button type="submit" class="sign-btn" id="sign-btn">
                         <img src="{{ 'assets/images/sign_action.svg' | theme }}" alt="Дія.Підпис" class="btn-icon">
