@@ -434,10 +434,10 @@ window.addEventListener('DOMContentLoaded', () => {
             fileItem.className = 'appointments-form-structural__files-list-item';
             fileItem.id = fileId;
             fileItem.innerHTML = `
-                <img width="15" height="19" class="appointments-form-structural__files-icon" src="{{ 'assets/images/file_success.svg' | theme }}" alt="" loading="lazy">
+                <img width="15" height="19" class="appointments-form-structural__files-icon" src="./resources/assets/file_success.svg" alt="" loading="lazy">
                 <span class="appointments-form-structural__file-name">${file.name}</span> 
                 <span class="appointments-form-structural__file-size">(${file.type.split('/')[1] || 'unknown'}, ${(file.size / 1024).toFixed(2)} Кб)</span>
-                <img width="12" height="12" class="appointments-form-structural__files-cross-icon" src="{{ 'assets/images/cross.svg' | theme }}" alt="Видалити файл" loading="lazy" onclick="removeFile('${fileId}')">
+                <img width="12" height="12" class="appointments-form-structural__files-cross-icon" src="./resources/assets/cross.svg" alt="Видалити файл" loading="lazy" onclick="removeFile('${fileId}')">
             `;
             filesList.appendChild(fileItem);
             uploadedFiles.push(file);
