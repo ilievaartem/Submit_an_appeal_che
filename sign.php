@@ -11,14 +11,22 @@ function onSignRequest() {
         $name = post('name', '');
         $email = post('email', '');
         $text = post('text', '');
+        $region = post('region', 'Чернівецька обл.');
+        $district = post('district', 'Чернівецький р-н');
+        $location = post('location', 'м. Чернівці');
+        $street = post('street', 'вул. Головна');
+        $house = post('house', '1');
 
-        if (empty($recipient) || empty($name) || empty($email) || empty($text)) {
+        if (empty($recipient) || empty($name) || empty($email) || empty($text) || 
+            empty($region) || empty($district) || empty($location) || empty($street) || empty($house)) {
             return ['#tokenArea' => '<pre>Заповніть усі обов’язкові поля!</pre>'];
         }
 
+        $customFullAddress = "$location, $street, $house";
+
         $requestId = (string) Str::uuid();
 
-        $combinedData = $recipient . $name . $email . $text;
+        $combinedData = $recipient . $name . $email . $text . $region . $district . $location . $street . $house;
         $hashBinary = hash('sha256', $combinedData, true);
         $hashBase64 = base64_encode($hashBinary);
 
@@ -29,25 +37,50 @@ function onSignRequest() {
         $date = Carbon::now()->format('Y-m-d');
         $fileName = $date . '_' . $recipient . '_' . $requestId . '.txt';
 
-        $folder = storage_path('app/diia_original/' . $date . '_' . $recipient . '/' . $requestId);
-        if (!File::exists($folder)) {
-            File::makeDirectory($folder, 0755, true);
+        $tempFolder = storage_path('app/diia_temp/' . $requestId);
+        if (!File::exists($tempFolder)) {
+            File::makeDirectory($tempFolder, 0755, true);
         }
-        $originalPath = $folder . '/' . $fileName;
-        File::put($originalPath, $text);
 
-        Session::put('diia_hash', $hashBase64);
-        Session::put('diia_filename', $fileName);
-        Session::put('diia_original_path', $originalPath);
-        Session::put('diia_request_id', $requestId);
-        Session::put('diia_recipient', $recipient);
-        Session::put('diia_name', $name);
-        Session::put('diia_email', $email);
-        Session::put('diia_text', $text);
+        $normalize = fn($value) => json_decode('"' . $value . '"', true, 512, JSON_UNESCAPED_UNICODE) ?: $value;
+
+        $normalizedData = [
+            'hash' => $hashBase64,
+            'filename' => $fileName,
+            'recipient' => $recipient,
+            'name' => $normalize($name),
+            'email' => $email,
+            'text' => $normalize($text),
+            'region' => $normalize($region),
+            'district' => $normalize($district),
+            'location' => $normalize($location),
+            'street' => $normalize($street),
+            'house' => $normalize($house),
+            'status' => 'pending'
+        ];
+
+        File::put($tempFolder . '/data.json', json_encode($normalizedData, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
 
         $diiaHost = 'https://api2s.diia.gov.ua';
         $acquirerToken = 'bukoda_test_token_sgk502';
         $authAcquireToken = 'YWNxdWlyZXJfMTE1NDpidWtvZGFfdGVzdF90b2tlbl9zZ2s1MDI=';
+
+        if (Session::has('diia_offer_id') && Session::has('diia_branch_id') && Session::has('diia_token')) {
+            $token = Session::get('diia_token');
+            $branchId = Session::get('diia_branch_id');
+            $offerId = Session::get('diia_offer_id');
+
+            try {
+                Http::withHeaders([
+                    'Authorization' => "Bearer $token",
+                ])->delete("$diiaHost/api/v1/acquirers/branch/$branchId/offer/$offerId");
+            } catch (\Exception $e) {
+                Log::warning("Не вдалося видалити offer $offerId: " . $e->getMessage());
+            }
+
+            // 2. Очистити старі значення сесії
+            Session::forget(['diia_offer_id', 'diia_branch_id', 'diia_token']);
+        }
 
         // 1. Авторизація
         $auth = Http::withHeaders([
@@ -55,7 +88,13 @@ function onSignRequest() {
             'Authorization' => 'Basic ' . $authAcquireToken,
         ])->get("$diiaHost/api/v1/auth/acquirer/$acquirerToken");
 
-        if (!$auth->successful()) throw new Exception('Авторизація: ' . $auth->body());
+        if (!$auth->successful()) {
+            Log::error('Authorization failed', [
+                'status' => $auth->status(),
+                'response' => $auth->body()
+            ]);
+            throw new Exception('Авторизація: ' . $auth->body());
+        }
         $token = $auth->json()['token'];
         Session::put('diia_token', $token);
 
@@ -67,16 +106,42 @@ function onSignRequest() {
                 'Content-Type' => 'application/json'
             ])->post("$diiaHost/api/v2/acquirers/branch", [
                 "customFullName" => "Департамент $recipient",
-                "customFullAddress" => "м. Чернівці",
+                "customFullAddress" => $customFullAddress,
                 "name" => "Департамент $recipient",
                 "email" => $email,
-                "region" => "Чернівецька обл.",
+                "region" => $region,
+                "district" => $district,
+                "location" => $location,
+                "street" => $street,
+                "house" => $house,
                 "deliveryTypes" => ["api"],
                 "offerRequestType" => "dynamic",
-                "scopes" => ["diiaId" => ["hashedFilesSigning"]]
+                "scopes" => [
+                    "diiaId" => ["hashedFilesSigning"]
+                ]
             ]);
 
-            if (!$branch->successful()) throw new Exception('Створення branch: ' . $branch->body());
+            if (!$branch->successful()) {
+                Log::error('Branch creation failed', [
+                    'status' => $branch->status(),
+                    'response' => $branch->body(),
+                    'request' => [
+                        "customFullName" => "Департамент $recipient",
+                        "customFullAddress" => $customFullAddress,
+                        "name" => "Департамент $recipient",
+                        "email" => $email,
+                        "region" => $region,
+                        "district" => $district,
+                        "location" => $location,
+                        "street" => $street,
+                        "house" => $house,
+                        "deliveryTypes" => ["api"],
+                        "offerRequestType" => "dynamic",
+                        "scopes" => ["diiaId" => ["hashedFilesSigning"]]
+                    ]
+                ]);
+                throw new Exception('Створення branch: ' . $branch->body());
+            }
             $branchId = $branch->json()['_id'];
             Session::put('diia_branch_id', $branchId);
         }
@@ -92,7 +157,13 @@ function onSignRequest() {
                 "scopes" => ["diiaId" => ["hashedFilesSigning"]]
             ]);
 
-            if (!$offer->successful()) throw new Exception('Створення offer: ' . $offer->body());
+            if (!$offer->successful()) {
+                Log::error('Offer creation failed', [
+                    'status' => $offer->status(),
+                    'response' => $offer->body()
+                ]);
+                throw new Exception('Створення offer: ' . $offer->body());
+            }
             $offerId = $offer->json()['_id'];
             Session::put('diia_offer_id', $offerId);
         }
@@ -104,7 +175,7 @@ function onSignRequest() {
             'Content-Type' => 'application/json'
         ])->post("$diiaHost/api/v2/acquirers/branch/$branchId/offer-request/dynamic", [
             "offerId" => $offerId,
-            "returnLink" => "https://digital.bukoda.gov.ua",
+            //"returnLink" => "https://digital.bukoda.gov.ua",
             "requestId" => $uuid,
             "signAlgo" => "DSTU",
             "signType" => 16,
@@ -124,42 +195,63 @@ function onSignRequest() {
 
         Log::info('Deeplink response:', $deeplink->json());
 
-        if (!$deeplink->successful()) throw new Exception('Створення deeplink: ' . $deeplink->body());
+        if (!$deeplink->successful()) {
+            Log::error('Deeplink creation failed', [
+                'status' => $deeplink->status(),
+                'response' => $deeplink->body()
+            ]);
+            throw new Exception('Створення deeplink: ' . $deeplink->body());
+        }
 
         Session::put('diia_request_id', $uuid);
 
         $link = $deeplink->json()['deeplink'];
         $qr = "https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=" . urlencode($link);
 
-        $scriptTag = "
-            <script>
-              function checkStatus() {
-                $.request('onCheckStatus', {
-                  data: {requestId: '$uuid'},
-                  success: function(data) {
-                    if(data.status === 'done') {
-                      $('#statusArea').html('<div class=\"alert alert-success\">Документ успішно підписано!</div>');
-                      clearInterval(statusInterval);
-                    } else if(data.status === 'refuse') {
-                      $('#statusArea').html('<div class=\"alert alert-danger\">Користувач відмовився підписувати</div>');
-                      clearInterval(statusInterval);
-                    } else if(data.status === 'error') {
-                      $('#statusArea').html('<div class=\"alert alert-warning\">Сталася помилка при перевірці статусу</div>');
-                      clearInterval(statusInterval);
-                    }
-                  }
-                });
-              }
-              var statusInterval = setInterval(checkStatus, 5000);
-            </script>
-        ";
-
         return [
-            '#tokenArea' => "<pre>Deeplink: $link</pre><img src=\"$qr\" alt=\"QR для Дії\" />",
-            '#statusScript' => $scriptTag
+            '#tokenArea' => "
+              <div style='margin: 1rem 1rem;'>Зчитайте QR-код сканером у застосунку Дія й підтвердьте запит на підписання документа</div>
+              <div style='margin: 1rem 1rem;' >
+                <img src=\"$qr\" alt=\"QR для Дії\" />
+              </div>
+              <div id='timerArea' style='margin: 1rem 1rem; font-weight: bold; color: #333'>Залишилось часу: 03:00</div>
+              <div id='expiredArea' style='display: none; margin: 1rem 1rem; color: red'>
+                QR-код застарілий. 
+                <!-- <button onclick='location.reload()'>Оновити QR</button> -->
+              </div>
+
+              <script>
+                (function() {
+                  const timerArea = document.getElementById('timerArea'),
+                        expiredArea = document.getElementById('expiredArea'),
+                        expireInSeconds = 180;
+                  let remaining = expireInSeconds;
+
+                  const formatTime = sec => {
+                    const m = String(Math.floor(sec / 60)).padStart(2, '0');
+                    const s = String(sec % 60).padStart(2, '0');
+                    return m + ':' +  s;
+                  };
+
+                  const tick = () => {
+                    if (remaining <= 0) {
+                      timerArea.style.display = 'none';
+                      expiredArea.style.display = 'block';
+                      return;
+                    }
+                    timerArea.textContent = 'Залишилось часу: ' + formatTime(remaining);
+                    remaining--;
+                    setTimeout(tick, 1000); 
+                  };
+
+                  tick();
+                })();
+              </script>
+            "
         ];
 
     } catch (Exception $e) {
+        Log::error('Sign request error: ' . $e->getMessage(), ['exception' => $e]);
         return ['#tokenArea' => '<pre>' . $e->getMessage() . '</pre>'];
     }
 }
@@ -168,6 +260,7 @@ function onCheckStatus() {
     $requestId = input('requestId');
     $diiaHost = 'https://api2s.diia.gov.ua';
     $token = Session::get('diia_token');
+    $tempFolder = storage_path('app/diia_temp' . $requestId);
 
     try {
         $response = Http::withHeaders([
@@ -176,12 +269,26 @@ function onCheckStatus() {
         ])->get("$diiaHost/api/v1/acquirers/offer-request/status?requestId=$requestId");
 
         if ($response->successful()) {
-            Log::info('Status response:', $response->json());
-            return ['status' => $response->json()['status']];
+            $status = $response->json()['status'];
+            Log::info('Status response:', ['requestId' => $requestId, 'status' => $status]);
+
+            if (in_array($status, ['refuse', 'done', 'error']) && File::exists($tempFolder)) {
+                deleteFolder($tempFolder);
+            }
+
+            if ($status === 'refuse' || $status === 'error') {
+                Session::forget('diia_pending_' . $requestId);
+            }
+
+            return ['status' => $status];
         }
+        Log::error('Status check failed', [
+            'status' => $response->status(),
+            'response' => $response->body()
+        ]);
         return ['status' => 'error'];
     } catch (Exception $e) {
-        Log::error('Status check error: ' . $e->getMessage());
+        Log::error('Status check error: ' . $e->getMessage(), ['exception' => $e]);
         return ['status' => 'error'];
     }
 }
