@@ -1,5 +1,80 @@
 "use strict";
 
+// Для глобальної роботи
+function onFormSuccess(data) {
+    console.log('Form submission successful', data);
+    const statusElement = $('#status');
+    const tokenArea = $('#tokenArea');
+    const formElement = document.querySelector('form');
+    const filesList = document.querySelector('.appointments-form-structural__files-list');
+    const responseFields = document.getElementById('response-fields');
+    const phoneBlock = document.getElementById('phone-block');
+    const eLetter = document.querySelector('[data-electronically]');
+    const captcha = document.querySelector('.g-recaptcha');
+
+    if (!data.success) {
+        statusElement.html(`<p style='margin: 1rem 1rem; color: red;'>Помилка: ${data.error || 'Невідома помилка'}</p>`);
+        tokenArea.addClass('hide');
+        return;
+    }
+
+    if (data.status === 'done') {
+        statusElement.html("<p style='margin: 1rem 1rem; color: green;'>Все успішно пройшло!</p>");
+        tokenArea.addClass('hide');
+        resetForm();
+    } else if (data.requestId) {
+        statusElement.html(data.tokenArea || '');
+        const requestId = data.requestId;
+        let pollCount = 0;
+        const maxPolls = 36; 
+
+        const checkInterval = setInterval(() => {
+            pollCount++;
+            oc.ajax('onCheckSignStatus', {
+                data: { request_id: requestId },
+                success: function(response) {
+                    console.log('onCheckSignStatus response:', response);
+                    if (response.success && response.status === 'done') {
+                        clearInterval(checkInterval);
+                        statusElement.html("<p style='margin: 1rem 1rem; color: green;'>Все успішно пройшло!</p>");
+                        tokenArea.addClass('hide');
+                        resetForm();
+                    } else if (response.status === 'error' || response.status === 'refuse' || pollCount >= maxPolls) {
+                        clearInterval(checkInterval);
+                        statusElement.html(`<p style='margin: 1rem 1rem; color: red;'>Помилка: ${response.message || 'Час очікування вичерпано'}</p>`);
+                        tokenArea.addClass('hide');
+                    }
+                },
+                error: function(error) {
+                    console.error('Polling error:', error);
+                    clearInterval(checkInterval);
+                    statusElement.html("<p style='margin: 1rem 1rem; color: red;'>Помилка при перевірці статусу</p>");
+                    tokenArea.addClass('hide');
+                }
+            });
+        }, 5000);
+    }
+
+    function resetForm() {
+        setTimeout(() => {
+            if (filesList) filesList.innerHTML = '';
+            if (formElement) formElement.reset();
+            if (responseFields) responseFields.innerHTML = '';
+            if (phoneBlock) phoneBlock.classList.add('hide');
+            if (captcha) captcha.classList.add('hide');
+            updateRequiredAttributes();
+            if (eLetter && eLetter.classList.contains('active')) {
+                checkFormValidity();
+            } else {
+                validateWrittenForm();
+            }
+            if (window.grecaptcha) {
+                grecaptcha.reset();
+            }
+        }, 5000); 
+    }
+}
+
 window.addEventListener('DOMContentLoaded', () => {
     const letter = document.querySelector('[data-written]'),
         eLetter = document.querySelector('[data-electronically]'),
@@ -151,23 +226,6 @@ window.addEventListener('DOMContentLoaded', () => {
                 isValid = false;
             }
         });
-
-        // const districtField = document.getElementById('area');
-        // if (districtField.value.trim().length < 4) {
-        //     isValid = false;
-        //     let errorElement = districtField.nextElementSibling;
-        //     if (!errorElement || !errorElement.classList.contains('error-message')) {
-        //         errorElement = document.createElement('div');
-        //         errorElement.className = 'error-message appointments-form-structural__field-validation-error';
-        //         errorElement.textContent = 'Район має містити щонайменше 4 символи';
-        //         districtField.parentNode.insertBefore(errorElement, districtField.nextSibling);
-        //     }
-        // } else {
-        //     let errorElement = districtField.nextElementSibling;
-        //     if (errorElement && errorElement.classList.contains('error-message')) {
-        //         errorElement.remove();
-        //     }
-        // }
 
         const contactMethod = document.querySelector('input[name="response-method"]:checked');
         if (!contactMethod) {
@@ -343,10 +401,11 @@ window.addEventListener('DOMContentLoaded', () => {
             });
         }
     }
-
+    
     // Функція перемикач кнопок на стані
     // TODO фіксанути баг приховання кнопки Підпису, бо лише з inline styles працює
     function toggleButtons() {
+        document.getElementById('is_electronic_input').value = eLetter.classList.contains('active') ? '1' : '0';
         if (eLetter.classList.contains('active')) {
             signBtn.style.display = 'flex';
             submitBtn.classList.add('hide');
@@ -359,7 +418,7 @@ window.addEventListener('DOMContentLoaded', () => {
             validateWrittenForm();
         }
     }
-
+    
     // Функція обробки вибору письмового звернення
     function handleWrittenClick() {
         letter.classList.add('active');
@@ -371,6 +430,7 @@ window.addEventListener('DOMContentLoaded', () => {
         phoneBlock.classList.add('hide');
         consentBlock.classList.remove('hide');
         QRCode.classList.add('hide');
+        document.getElementById('is_electronic_input').value = eLetter.classList.contains('active') ? '1' : '0';
         toggleButtons();
 
         if (addedBlock) {
@@ -402,7 +462,7 @@ window.addEventListener('DOMContentLoaded', () => {
         validateWrittenForm();
     }
 
-    // Функція обробки вибору електронного звернення
+       // Функція обробки вибору електронного звернення
     function handleElectronicClick() {
         letter.classList.remove('active');
         eLetter.classList.add('active');
@@ -414,6 +474,7 @@ window.addEventListener('DOMContentLoaded', () => {
         consentBlock.classList.remove('hide');
         captcha.classList.add('hide');
         QRCode.classList.remove('hide');
+        document.getElementById('is_electronic_input').value = eLetter.classList.contains('active') ? '1' : '0';
         filesList.innerHTML = '';
         uploadedFiles = [];
         toggleButtons();
@@ -423,6 +484,16 @@ window.addEventListener('DOMContentLoaded', () => {
         }
         updateRequiredAttributes();
         checkFormValidity();
+    }
+
+    // Функція для конвертації файлу в base64
+    function fileToBase64(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = error => reject(error);
+            reader.readAsDataURL(file);
+        });
     }
 
     // Функція обробки завантаження файлів
@@ -485,108 +556,96 @@ window.addEventListener('DOMContentLoaded', () => {
     }
 
     // Функція для обробки відправки форми
-    function handleFormSubmit(event) {
+    async function handleFormSubmit(event) {
         event.preventDefault();
-        const formData = new FormData();
+        
         const isWrittenMode = letter.classList.contains('active');
         const contactMethod = document.querySelector('input[name="response-method"]:checked')?.value;
 
         const formDataObject = {
+            is_electronic: !isWrittenMode,
             fields: {},
             files: []
         };
 
-        formData.append('is_electronic', !isWrittenMode);
-        formDataObject.fields.is_electronic = !isWrittenMode;
-
         if (isWrittenMode) {
-            uploadedFiles.forEach((file, index) => {
-                formData.append(`files[${index}]`, file);
-                formDataObject.files.push({
-                    name: file.name,
-                    size: `${(file.size / 1024).toFixed(2)} Кб`,
-                    type: file.type
-                });
-            });
+            for (const file of uploadedFiles) {
+                try {
+                    const base64Data = await fileToBase64(file);
+                    formDataObject.files.push({
+                        name: file.name,
+                        type: file.type,
+                        size: file.size,
+                        data: base64Data
+                    });
+                } catch (error) {
+                    console.error('Error converting file to base64:', error);
+                    $('#status').html("<p style='margin: 1rem 1rem; color: red;'>Помилка при обробці файлів</p>");
+                    return;
+                }
+            }
 
             if (contactMethod) {
-                formData.append('response-method', contactMethod);
                 formDataObject.fields['response-method'] = contactMethod;
             }
 
             if (consentCheckbox.checked) {
-                formData.append('consent', 'on');
                 formDataObject.fields.consent = 'on';
             }
 
             if (choiceSelect.value && choiceSelect.value !== 'Обрати отримувача') {
-                formData.append('choice', choiceSelect.value);
                 formDataObject.fields.choice = choiceSelect.value;
             }
 
             responseFields.querySelectorAll('input').forEach(input => {
                 if (input.value.trim()) {
-                    formData.append(input.name, input.value);
                     formDataObject.fields[input.name] = input.value;
                 }
             });
 
             if (contactMethod === 'phone' && phoneInput.value.trim()) {
                 const formattedPhone = formatPhoneNumber(phoneInput.value);
-                formData.append('response-phone', formattedPhone);
                 formDataObject.fields['response-phone'] = formattedPhone;
             }
 
             const captchaResponse = grecaptcha.getResponse();
             if (captchaResponse) {
-                formData.append('g-recaptcha-response', captchaResponse);
                 formDataObject.fields['g-recaptcha-response'] = captchaResponse;
             }
         } else {
             formElement.querySelectorAll('input:not([type="radio"]), select, textarea').forEach(input => {
                 if (input.value.trim() && !input.closest('.hide') && !['response-phone'].includes(input.id)) {
-                    formData.append(input.name, input.value);
                     formDataObject.fields[input.name] = input.value;
                 }
             });
             
             if (contactMethod) {
-                formData.append('response-method', contactMethod);
                 formDataObject.fields['response-method'] = contactMethod;
             }
             
             if (consentCheckbox.checked) {
-                formData.append('consent', 'on');
                 formDataObject.fields.consent = 'on';
             }
             
             if (contactMethod === 'phone' && phoneInput.value.trim()) {
                 const formattedPhone = formatPhoneNumber(phoneInput.value);
-                formData.append('response-phone', formattedPhone);
                 formDataObject.fields['response-phone'] = formattedPhone;
             }
         }
 
         console.log('Form Submission:', formDataObject);
 
-        // Затримка перед очищенням форми ДЛЯ ВИВОДУ В КОНСОЛЬ
-        // TODO не забути прибрати
-        setTimeout(() => {
-            if (isWrittenMode) {
-                filesList.innerHTML = '';
-                uploadedFiles = [];
+        oc.request(formElement, 'onHandleFormSubmit', {
+            data: formDataObject,
+            success: function(response) {
+                console.log('Form submission successful:', response);
+                onFormSuccess(response);
+            },
+            error: function(error) {
+                console.error('Form submission error:', error);
+                $('#status').html("<p style='margin: 1rem 1rem; color: red;'>Помилка при відправці форми</p>");
             }
-            formElement.reset();
-            responseFields.innerHTML = '';
-            phoneBlock.classList.add('hide');
-            updateRequiredAttributes();
-            if (eLetter.classList.contains('active')) {
-                checkFormValidity();
-            } else {
-                validateWrittenForm();
-            }
-            grecaptcha.reset();
-        }, 200000);
+        });
     }
 
     // Функція для обробки кліку на мітці файлу
@@ -625,7 +684,7 @@ window.addEventListener('DOMContentLoaded', () => {
         }
     });
     window.removeFile = removeFile;
-
+    
     // Додавання слухачів подій до всіх статичних полів форми
     formElement.querySelectorAll('input:not([type="radio"]), select, textarea').forEach(field => {
         if (field !== phoneInput) {

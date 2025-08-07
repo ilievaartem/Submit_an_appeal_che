@@ -58,7 +58,8 @@
                     <span class="appointments-form-structural__symbol">*</span>Позначає обов'язкове поле
                 </p>
             </div>
-            <form data-request="onHandleFormSubmit" enctype="multipart/form-data">
+            <form data-request="onHandleFormSubmit" data-request-success="onFormSuccess" enctype="multipart/form-data">
+                {% framework %}
                 <h2 class="pgt-mb">Отримувач звернення</h2>
                 <section aria-labelledby="select-label">
                     <div class="form-grid">
@@ -242,6 +243,7 @@
                     <button type="submit" class="submit-btn hide" id="submit-btn">Відправити</button>
                 </div>
             </form>
+            <div id="status"></div>
             <div id="tokenArea"></div>
         </div>
     </main>

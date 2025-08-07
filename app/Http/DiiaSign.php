@@ -24,170 +24,9 @@ class DiiaSign extends Controller
         $this->recaptchaSecret = env('RECAPTCHA_SECRET_KEY');
     }
 
-    private function deleteFolder($path)
-    {
-        if (!file_exists($path)) {
-            return false;
-        }
-
-        try {
-            $files = glob($path . '/*', GLOB_MARK);
-            foreach ($files as $file) {
-                if (is_dir($file)) {
-                    $this->deleteFolder($file);
-                } else {
-                    if (!unlink($file)) {
-                        \Log::warning("Не вдалося видалити файл: $file");
-                    }
-                }
-            }
-            if (!rmdir($path)) {
-                \Log::warning("Не вдалося видалити папку: $path");
-                return false;
-            }
-            \Log::info("Папка успішно видалена: $path");
-            return true;
-        } catch (\Exception $e) {
-            \Log::error("Помилка при видаленні папки $path: " . $e->getMessage());
-            return false;
-        }
-    }
-
-    private function verifyRecaptcha($recaptchaResponse)
-    {
-        $response = Http::asForm()->post('https://www.google.com/recaptcha/api/siteverify', [
-            'secret' => $this->recaptchaSecret,
-            'response' => $recaptchaResponse,
-            'remoteip' => request()->ip(),
-        ]);
-
-        $result = $response->json();
-
-        if (!$result['success']) {
-            Log::warning('reCAPTCHA verification failed', ['errors' => $result['error-codes'] ?? []]);
-            return false;
-        }
-
-        return true;
-    }
-
-    public function onReceiveSignedDocument()
-    {
-        try {
-            Log::info('Diia request received', [
-                'headers' => request()->headers->all(),
-                'body' => request()->all(),
-                'raw_body' => file_get_contents('php://input')
-            ]);
-
-            $requestId = request()->header('X-Document-Request-Trace-Id');
-            if (!$requestId) {
-                return response()->json(['success' => false, 'error' => 'Missing requestId'], 400);
-            }
-
-            $encodedData = request()->input('encodeData');
-            if (!$encodedData) {
-                return response()->json(['success' => false, 'error' => 'Missing encodeData'], 400);
-            }
-
-            $signedData = json_decode(base64_decode($encodedData), true);
-            if (!$signedData || !isset($signedData['signedItems'][0]['signature'])) {
-                return response()->json(['success' => false, 'error' => 'Invalid encodeData format'], 400);
-            }
-
-            $signature = $signedData['signedItems'][0]['signature'];
-
-            $tempFolder = storage_path('app/diia_temp/' . $requestId);
-            $dataFile = $tempFolder . '/data.json';
-
-            if (!File::exists($dataFile)) {
-                return response()->json(['success' => false, 'error' => 'No temp data found for this request'], 404);
-            }
-
-            $pendingData = json_decode(File::get($dataFile), true);
-            if ($pendingData['status'] !== 'pending') {
-                return response()->json(['success' => false, 'error' => 'Invalid status'], 400);
-            }
-
-            $p7sPath = $tempFolder . '/signed_temp.p7s';
-            File::put($p7sPath, base64_decode($signature));
-
-            $certPath = $tempFolder . '/cert.pem';
-            $process = new Process([
-                'C:\Apache24\bin\openssl.exe', 'pkcs7', '-inform', 'DER', '-in', $p7sPath,
-                '-print_certs', '-out', $certPath
-            ]);
-            $process->run();
-
-            if (!$process->isSuccessful()) {
-                Log::error('OpenSSL error: ' . $process->getErrorOutput());
-                return response()->json(['success' => false, 'error' => 'Не вдалося витягти сертифікат'], 500);
-            }
-
-            $certData = file_get_contents($certPath);
-            $certInfo = openssl_x509_parse($certData);
-            $cn = $certInfo['subject']['CN'] ?? null;
-
-            if (!$cn) {
-                Log::warning("CN не знайдено у сертифікаті.");
-                return response()->json(['success' => false, 'error' => 'Не знайдено ПІБ в сертифікаті'], 400);
-            }
-
-            $normalize = function ($value) {
-                $value = json_decode('"' . $value . '"', true, 512, JSON_UNESCAPED_UNICODE) ?: $value;
-                return mb_strtolower(trim(preg_replace('/\s+/', '', $value)), 'UTF-8');
-            };
-
-            $nameFromUser = $normalize($pendingData['name']);
-            $nameFromCert = $normalize($cn);
-
-            Log::info("CN з підпису: $nameFromCert, ПІБ користувача: $nameFromUser");
-
-            if ($nameFromCert !== $nameFromUser) {
-                Log::warning("ПІБ з підпису не збігається з введеним: $nameFromUser != $nameFromCert");
-                return response()->json([
-                    'success' => false,
-                    'error' => 'ПІБ у підписі не збігається з тим, що введено у формі'
-                ], 403);
-            }
-
-            $recipient = $pendingData['recipient'];
-            $date = Carbon::now()->format('Y-m-d');
-            $signedFolder = storage_path('app/diia_signed/' . $date . '_' . $recipient . '/' . $requestId);
-
-            File::makeDirectory($signedFolder, 0755, true);
-
-            File::put($signedFolder . '/' . $pendingData['filename'], $pendingData['text']);
-            File::put($signedFolder . '/user_data.json', json_encode([
-                'name' => $pendingData['name'],
-                'email' => $pendingData['email'],
-                'recipient' => $pendingData['recipient'],
-                'district' => $pendingData['district'],
-                'location' => $pendingData['location'],
-                'street' => $pendingData['street'],
-                'house' => $pendingData['house'],
-                'subject_cn' => $cn,
-                'response_method' => $pendingData['response_method'] ?? 'email',
-                'response_phone' => $pendingData['response_phone'] ?? ''
-            ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
-            File::put($signedFolder . '/signed.p7s', base64_decode($signature));
-
-            $pendingData['status'] = 'done';
-            File::put($dataFile, json_encode($pendingData, JSON_PRETTY_PRINT));
-
-            $tempFolder = storage_path('app/diia_temp/' . $requestId);
-            $this->deleteFolder($tempFolder);
-
-            return response()->json(['success' => true], 200);
-
-        } catch (\Exception $e) {
-            Log::error("Diia error: " . $e->getMessage(), ['exception' => $e]);
-            return response()->json(['success' => false, 'error' => $e->getMessage()], 500);
-        }
-    }
-
     public function onSignRequest()
     {
+        \Log::info('onSignRequest called', ['input' => post()]);
         try {
             $recipient = post('choice', '');
             $name = post('name', '');
@@ -199,6 +38,7 @@ class DiiaSign extends Controller
             $house = post('postal', '');
             $responseMethod = post('response-method', 'email');
             $responsePhone = post('response-phone', '');
+            $isElectronic = post('is_electronic') == '1';
 
             if (strlen(trim($district)) < 4) {
                 return ['#tokenArea' => '<pre>Район має містити щонайменше 4 символи!</pre>'];
@@ -432,123 +272,313 @@ class DiiaSign extends Controller
                     tick();
                     })();
                 </script>
-                "
+                ",
+                'requestId' => $uuid
             ];
-
         } catch (\Exception $e) {
             Log::error('Sign request error: ' . $e->getMessage(), ['exception' => $e]);
             return ['#tokenArea' => '<pre>' . $e->getMessage() . '</pre>'];
         }
     }
-    
-    public function onCheckStatus()
+
+    public function onReceiveSignedDocument()
     {
-        $requestId = input('requestId', Session::get('diia_request_id'));
-        $diiaHost = $this->diiaHost;
-        $token = Session::get('diia_token');
-        $tempFolder = storage_path('app/diia_temp/' . $requestId);
+        try {
+            Log::info('Diia request received', [
+                'headers' => request()->headers->all(),
+                'body' => request()->all(),
+                'raw_body' => file_get_contents('php://input')
+            ]);
+
+            $requestId = request()->header('X-Document-Request-Trace-Id');
+            if (!$requestId) {
+                return response()->json(['success' => false, 'error' => 'Missing requestId'], 400);
+            }
+
+            $encodedData = request()->input('encodeData');
+            if (!$encodedData) {
+                return response()->json(['success' => false, 'error' => 'Missing encodeData'], 400);
+            }
+
+            $signedData = json_decode(base64_decode($encodedData), true);
+            if (!$signedData || !isset($signedData['signedItems'][0]['signature'])) {
+                return response()->json(['success' => false, 'error' => 'Invalid encodeData format'], 400);
+            }
+
+            $signature = $signedData['signedItems'][0]['signature'];
+
+            $tempFolder = storage_path('app/diia_temp/' . $requestId);
+            $dataFile = $tempFolder . '/data.json';
+
+            if (!File::exists($dataFile)) {
+                return response()->json(['success' => false, 'error' => 'No temp data found for this request'], 404);
+            }
+
+            $pendingData = json_decode(File::get($dataFile), true);
+            if ($pendingData['status'] !== 'pending') {
+                return response()->json(['success' => false, 'error' => 'Invalid status'], 400);
+            }
+
+            $p7sPath = $tempFolder . '/signed_temp.p7s';
+            File::put($p7sPath, base64_decode($signature));
+
+            $certPath = $tempFolder . '/cert.pem';
+            $process = new Process([
+                'C:\Apache24\bin\openssl.exe', 'pkcs7', '-inform', 'DER', '-in', $p7sPath,
+                '-print_certs', '-out', $certPath
+            ]);
+            $process->run();
+
+            if (!$process->isSuccessful()) {
+                Log::error('OpenSSL error: ' . $process->getErrorOutput());
+                $pendingData['status'] = 'error';
+                File::put($dataFile, json_encode($pendingData, JSON_PRETTY_PRINT));
+                return response()->json(['success' => false, 'error' => 'Не вдалося витягти сертифікат'], 500);
+            }
+
+            $certData = file_get_contents($certPath);
+            $certInfo = openssl_x509_parse($certData);
+            $cn = $certInfo['subject']['CN'] ?? null;
+
+            if (!$cn) {
+                Log::warning("CN не знайдено у сертифікаті.");
+                $pendingData['status'] = 'error';
+                File::put($dataFile, json_encode($pendingData, JSON_PRETTY_PRINT));
+                return response()->json(['success' => false, 'error' => 'Не знайдено ПІБ в сертифікаті'], 400);
+            }
+
+            $normalize = function ($value) {
+                $value = json_decode('"' . $value . '"', true, 512, JSON_UNESCAPED_UNICODE) ?: $value;
+                return mb_strtolower(trim(preg_replace('/\s+/', '', $value)), 'UTF-8');
+            };
+
+            $nameFromUser = $normalize($pendingData['name']);
+            $nameFromCert = $normalize($cn);
+
+            Log::info("CN з підпису: $nameFromCert, ПІБ користувача: $nameFromUser");
+
+            if ($nameFromCert !== $nameFromUser) {
+                Log::warning("ПІБ з підпису не збігається з введеним: $nameFromUser != $nameFromCert");
+                $pendingData['status'] = 'error';
+                File::put($dataFile, json_encode($pendingData, JSON_PRETTY_PRINT));
+                return response()->json([
+                    'success' => false,
+                    'error' => 'ПІБ у підписі не збігається з тим, що введено у формі'
+                ], 403);
+            }
+
+            $recipient = $pendingData['recipient'];
+            $date = Carbon::now()->format('Y-m-d');
+            $signedFolder = storage_path('app/diia_signed/' . $date . '_' . $recipient . '/' . $requestId);
+
+            File::makeDirectory($signedFolder, 0755, true);
+
+            File::put($signedFolder . '/' . $pendingData['filename'], $pendingData['text']);
+            File::put($signedFolder . '/user_data.json', json_encode([
+                'name' => $pendingData['name'],
+                'email' => $pendingData['email'],
+                'recipient' => $pendingData['recipient'],
+                'district' => $pendingData['district'],
+                'location' => $pendingData['location'],
+                'street' => $pendingData['street'],
+                'house' => $pendingData['house'],
+                'subject_cn' => $cn,
+                'response_method' => $pendingData['response_method'] ?? 'email',
+                'response_phone' => $pendingData['response_phone'] ?? ''
+            ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+            File::put($signedFolder . '/signed.p7s', base64_decode($signature));
+
+            $pendingData['status'] = 'done';
+            File::put($dataFile, json_encode($pendingData, JSON_PRETTY_PRINT));
+
+            // Clean up session data
+            Session::forget(['diia_offer_id', 'diia_branch_id', 'diia_token', 'diia_request_id']);
+
+            $this->deleteFolder($tempFolder);
+
+            return response()->json([
+                'success' => true,
+                'status' => 'done',
+                'message' => 'Документ успішно підписано та збережено.',
+                'requestId' => $requestId
+            ], 200);
+
+        } catch (\Exception $e) {
+            Log::error("Diia error: " . $e->getMessage(), ['exception' => $e]);
+            $tempFolder = storage_path('app/diia_temp/' . $requestId);
+            if (File::exists($tempFolder . '/data.json')) {
+                $pendingData = json_decode(File::get($tempFolder . '/data.json'), true);
+                $pendingData['status'] = 'error';
+                File::put($tempFolder . '/data.json', json_encode($pendingData, JSON_PRETTY_PRINT));
+            }
+            return response()->json(['success' => false, 'error' => $e->getMessage()], 500);
+        }
+    }
+
+    public function onCheckSignStatus()
+    {
+        $requestId = post('request_id');
+        Log::info('onCheckSignStatus called', ['requestId' => $requestId]);
+        if (!$requestId) {
+            return [
+                'success' => false,
+                'error' => 'Missing request_id'
+            ];
+        }
+
+        $signedFolderPath = storage_path('app/diia_signed');
+        $folder = null;
+
+        $directories = File::glob($signedFolderPath . '/*/' . $requestId);
+        if (!empty($directories) && File::isDirectory($directories[0])) {
+            $folder = $directories[0];
+        }
+
+        if (!$folder) {
+            $tempFolder = storage_path('app/diia_temp/' . $requestId);
+            if (File::exists($tempFolder . '/data.json')) {
+                $data = json_decode(File::get($tempFolder . '/data.json'), true);
+                if ($data['status'] === 'error' || $data['status'] === 'refuse') {
+                    return [
+                        'success' => false,
+                        'status' => $data['status'],
+                        'message' => $this->getStatusMessage($data['status'])
+                    ];
+                }
+            }
+            return [
+                'success' => true,
+                'status' => 'pending',
+                'message' => 'Очікується підписання документа.'
+            ];
+        }
+
+        return [
+            'success' => true,
+            'status' => 'done',
+            'message' => 'Документ успішно підписано та збережено.'
+        ];
+    }
+
+    private function getStatusMessage($status)
+    {
+        switch ($status) {
+            case 'done':
+                return 'Документ успішно збережено.';
+            case 'refuse':
+                return 'Підписання документа відхилено.';
+            case 'error':
+                return 'Виникла помилка.';
+            case 'pending':
+                return 'Очікування.';
+            default:
+                return 'Невідомий статус.';
+        }   
+    }
+
+    private function deleteFolder($path)
+    {
+        if (!file_exists($path)) {
+            return false;
+        }
 
         try {
-            $response = Http::withHeaders([
-                'Authorization' => "Bearer $token",
-                'accept' => 'application/json'
-            ])->get("$diiaHost/api/v1/acquirers/offer-request/status?requestId=$requestId");
-
-            if ($response->successful()) {
-                $status = $response->json()['status'];
-                Log::info('Status response:', ['requestId' => $requestId, 'status' => $status]);
-
-                if (in_array($status, ['refuse', 'done', 'error']) && File::exists($tempFolder)) {
-                    $this->deleteFolder($tempFolder);
+            $files = glob($path . '/*', GLOB_MARK);
+            foreach ($files as $file) {
+                if (is_dir($file)) {
+                    $this->deleteFolder($file);
+                } else {
+                    if (!unlink($file)) {
+                        \Log::warning("Не вдалося видалити файл: $file");
+                    }
                 }
-
-                if ($status === 'done') {
-                    Session::forget(['diia_token', 'diia_branch_id', 'diia_offer_id', 'diia_request_id']);
-                } elseif ($status === 'refuse' || $status === 'error') {
-                    Session::forget('diia_pending_' . $requestId);
-                }
-
-                return ['status' => $status];
             }
-            Log::error('Status check failed', [
-                'status' => $response->status(),
-                'response' => $response->body()
-            ]);
-            return ['status' => 'error'];
+            if (!rmdir($path)) {
+                \Log::warning("Не вдалося видалити папку: $path");
+                return false;
+            }
+            \Log::info("Папка успішно видалена: $path");
+            return true;
         } catch (\Exception $e) {
-            Log::error('Status check error: ' . $e->getMessage(), ['exception' => $e]);
-            return ['status' => 'error'];
+            \Log::error("Помилка при видаленні папки $path: " . $e->getMessage());
+            return false;
         }
+    }
+
+    private function verifyRecaptcha($recaptchaResponse)
+    {
+        $response = Http::asForm()->post('https://www.google.com/recaptcha/api/siteverify', [
+            'secret' => $this->recaptchaSecret,
+            'response' => $recaptchaResponse,
+            'remoteip' => request()->ip(),
+        ]);
+
+        $result = $response->json();
+
+        if (!$result['success']) {
+            Log::warning('reCAPTCHA verification failed', ['errors' => $result['error-codes'] ?? []]);
+            return false;
+        }
+
+        return true;
     }
 
     public function onSubmitWrittenRequest()
     {
         try {
-            $recipient = post('choice');
-            $responseMethod = post('response-method', '');
-            $consent = post('consent', '');
-            $recaptchaResponse = post('g-recaptcha-response', '');
-            $responseEmail = post('response-email', '');
-            $responseArea = post('response-area', '');
-            $responseLocality = post('response-locality', '');
-            $responseStreet = post('response-street', '');
-            $responsePostal = post('response-postal', '');
-            $responsePhone = post('response-phone', '');
+            $recipient = post('fields')['choice'] ?? null;
+            if (!$recipient) {
+                throw new \Exception('Не вказано отримувача звернення.');
+            }
 
             $recipient = preg_replace('/[^a-zA-Z0-9]/', '', strtolower($recipient));
-
             $date = \Carbon\Carbon::now()->format('Ymd');
             $random = \Str::random(6);
-            $basePath = storage_path("app/submit_appeal/dep_{$recipient}_{$date}/submit_{$random}");
+            $requestId = (string) \Str::uuid();
+            $basePath = storage_path("app/submit_appeal/dep_{$recipient}_{$date}/submit_{$requestId}");
 
             \File::makeDirectory($basePath, 0775, true, true);
 
-            $fileMetadata = [];
-            foreach ($files as $file) {
-                if ($file && $file->isValid()) {
-                    $fileName = $file->getClientOriginalName();
-                    $file->move($basePath, $fileName);
-                    $fileMetadata[] = [
-                        'name' => $fileName,
-                        'size' => number_format($file->getSize() / 1024, 2) . ' Кб',
-                        'type' => $file->getMimeType(),
-                    ];
+            $formData = post('fields');
+            unset($formData['g-recaptcha-response']);
+            $formContent = json_encode($formData, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+            \File::put($basePath . '/form_data.json', $formContent);
+
+            $uploadedFiles = post('files');
+            \Log::info('Uploaded files received', ['files' => $uploadedFiles ? array_map(function ($file) {
+                return [
+                    'name' => $file['name'],
+                    'size' => $file['size'],
+                    'type' => $file['type']
+                ];
+            }, (array) $uploadedFiles) : 'No files received']);
+
+            if ($uploadedFiles) {
+                foreach ($uploadedFiles as $file) {
+                    $fileData = base64_decode(preg_replace('#^data:[^;]+;base64,#', '', $file['data']));
+                    if ($fileData === false) {
+                        \Log::warning('Invalid base64 data for file', ['filename' => $file['name']]);
+                        continue;
+                    }
+                    $filename = $file['name'];
+                    \File::put($basePath . '/' . $filename, $fileData);
                 }
+            } else {
+                \Log::error('No files received in request');
+                throw new \Exception('Не завантажено жодного файлу.');
             }
-
-            $normalize = fn($value) => json_decode('"' . $value . '"', true, 512, JSON_UNESCAPED_UNICODE) ?: $value;
-
-            $metadata = [
-                'recipient' => $normalize($recipient),
-                'response_method' => $normalize($responseMethod),
-                'response_email' => $responseMethod === 'email' ? $normalize($responseEmail) : '',
-                'response_area' => $responseMethod === 'mail' ? $normalize($responseArea) : '',
-                'response_locality' => $responseMethod === 'mail' ? $normalize($responseLocality) : '',
-                'response_street' => $responseMethod === 'mail' ? $normalize($responseStreet) : '',
-                'response_postal' => $responseMethod === 'mail' ? $normalize($responsePostal) : '',
-                'response_phone' => $responseMethod === 'phone' ? $normalize($responsePhone) : '',
-                'consent' => $normalize($consent),
-                'created_at' => \Carbon\Carbon::now()->toIso8601String(),
-            ];
-
-            \File::put($basePath . '/form_data.json', json_encode($metadata, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
-
-            \Log::info('Written appeal submitted successfully', [
-                'folder' => $basePath,
-                'metadata' => $metadata,
-            ]);
 
             return [
                 'success' => true,
+                'status' => 'done',
                 'message' => 'Звернення успішно збережене.',
-                '#tokenArea' => '<div style="margin: 1rem 1rem; color: green;">Звернення успішно відправлено!</div>',
+                'requestId' => $requestId
             ];
         } catch (\Exception $e) {
-            \Log::error('Помилка при збереженні письмового звернення: ' . $e->getMessage(), ['exception' => $e]);
+            \Log::error('Помилка при збереженні письмового звернення: ' . $e->getMessage());
             return [
                 'success' => false,
                 'error' => $e->getMessage(),
-                '#tokenArea' => '<pre>Помилка: ' . $e->getMessage() . '</pre>',
             ];
         }
     }
