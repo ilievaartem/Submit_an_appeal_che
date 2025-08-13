@@ -8,6 +8,7 @@ use Carbon\Carbon;
 use Illuminate\Support\Str;
 use Symfony\Component\Process\Process;
 use Illuminate\Support\Facades\Http;
+use Mail;
 
 class DiiaSign extends Controller
 {
@@ -26,11 +27,15 @@ class DiiaSign extends Controller
 
     public function onSignRequest()
     {
+        $recaptchaResponse = post('g-recaptcha-response', '');
+        if ($recaptchaResponse) {
+            \Log::warning('reCAPTCHA response received for electronic appeal, ignoring');
+        }
         \Log::info('onSignRequest called', ['input' => post()]);
         try {
             $recipient = post('choice', '');
             $name = post('name', '');
-            $email = post('email', '');
+            $email = post('email', ''); 
             $text = post('text', '');
             $district = post('area', '');
             $location = post('locality', '');
@@ -44,7 +49,7 @@ class DiiaSign extends Controller
                 return ['#tokenArea' => '<pre>Район має містити щонайменше 4 символи!</pre>'];
             }
 
-            if (empty($recipient) || empty($name) || empty($email) || empty($text) || 
+            if (empty($recipient) || empty($name) || empty($text) || 
                 empty($district) || empty($location) || empty($street) || empty($house)) {
                 return ['#tokenArea' => '<pre>Заповніть усі обов’язкові поля!</pre>'];
             }
@@ -76,7 +81,7 @@ class DiiaSign extends Controller
                 'filename' => $fileName,
                 'recipient' => $recipient,
                 'name' => $normalize($name),
-                'email' => $email,
+                'email' => $email, 
                 'text' => $normalize($text),
                 'district' => $normalize($district),
                 'location' => $normalize($location),
@@ -126,6 +131,20 @@ class DiiaSign extends Controller
             $token = $auth->json()['token'];
             Session::put('diia_token', $token);
 
+            $branchDistrict = 'Чернівецький район';
+            $branchLocation = 'м. Чернівці';
+            $branchStreet = 'вул. Грушевського';
+            $branchHouse = '1';
+            $branchCustomFullAddress = "$branchLocation, $branchStreet, $branchHouse";
+            $branchEmail = 'office@digital.bukoda.gov.ua'; 
+            $departmentEmails = [
+                'apparat' => 'apparat@digital.bukoda.gov.ua',
+                'dep-agro' => 'agro@digital.bukoda.gov.ua',
+                'dep-eco' => 'eco@digital.bukoda.gov.ua',
+                // Навсякий додати потім ще інші
+            ];
+            $branchEmail = $departmentEmails[$recipient] ?? 'office@digital.bukoda.gov.ua';
+
             // 2. Branch (динамічний отримувач)
             $branchId = Session::get('diia_branch_id');
             if (!$branchId) {
@@ -134,13 +153,13 @@ class DiiaSign extends Controller
                     'Content-Type' => 'application/json'
                 ])->post("$diiaHost/api/v2/acquirers/branch", [
                     "customFullName" => "Департамент $recipient",
-                    "customFullAddress" => $customFullAddress,
+                    "customFullAddress" => $branchCustomFullAddress,
                     "name" => "Департамент $recipient",
-                    "email" => $email,
-                    "district" => $district,
-                    "location" => $location,
-                    "street" => $street,
-                    "house" => $house,
+                    "email" => $branchEmail, 
+                    "district" => $branchDistrict,
+                    "location" => $branchLocation,
+                    "street" => $branchStreet,
+                    "house" => $branchHouse,
                     "deliveryTypes" => ["api"],
                     "offerRequestType" => "dynamic",
                     "scopes" => [
@@ -154,13 +173,13 @@ class DiiaSign extends Controller
                         'response' => $branch->body(),
                         'request' => [
                             "customFullName" => "Департамент $recipient",
-                            "customFullAddress" => $customFullAddress,
+                            "customFullAddress" => $branchCustomFullAddress,
                             "name" => "Департамент $recipient",
-                            "email" => $email,
-                            "district" => $district,
-                            "location" => $location,
-                            "street" => $street,
-                            "house" => $house,
+                            "email" => $branchEmail,
+                            "district" => $branchDistrict,
+                            "location" => $branchLocation,
+                            "street" => $branchStreet,
+                            "house" => $branchHouse,
                             "deliveryTypes" => ["api"],
                             "offerRequestType" => "dynamic",
                             "scopes" => ["diiaId" => ["hashedFilesSigning"]]
@@ -234,50 +253,52 @@ class DiiaSign extends Controller
             $qr = "https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=" . urlencode($link);
 
             return [
+                'success' => true,
+                'status' => 'pending',
+                'requestId' => $uuid,
                 '#tokenArea' => "
-                <div style='margin: 1rem 1rem;'>Зчитайте QR-код сканером у застосунку Дія й підтвердьте запит на підписання документа</div>
-                <div style='margin: 1rem 1rem;' >
-                    <img src=\"$qr\" alt=\"QR для Дії\" />
-                </div>
-                <div id='timerArea' style='margin: 1rem 1rem; font-weight: bold; color: #333'>Залишилось часу: 03:00</div>
-                <div id='expiredArea' style='display: none; margin: 1rem 1rem; color: red'>
-                    QR-код застарілий. 
-                    <!-- <button onclick='location.reload()'>Оновити QR</button> -->
-                </div>
-
-                <script>
-                    (function() {
-                    const timerArea = document.getElementById('timerArea'),
-                            expiredArea = document.getElementById('expiredArea'),
-                            expireInSeconds = 180;
-                    let remaining = expireInSeconds;
-
-                    const formatTime = sec => {
-                        const m = String(Math.floor(sec / 60)).padStart(2, '0');
-                        const s = String(sec % 60).padStart(2, '0');
-                        return m + ':' +  s;
-                    };
-
-                    const tick = () => {
-                        if (remaining <= 0) {
-                        timerArea.style.display = 'none';
-                        expiredArea.style.display = 'block';
-                        return;
-                        }
-                        timerArea.textContent = 'Залишилось часу: ' + formatTime(remaining);
-                        remaining--;
-                        setTimeout(tick, 1000); 
-                    };
-
-                    tick();
-                    })();
-                </script>
-                ",
-                'requestId' => $uuid
+                    <div style='margin: 1rem 1rem;'>Зчитайте QR-код сканером у застосунку Дія й підтвердьте запит на підписання документа</div>
+                    <div style='margin: 1rem 1rem;' >
+                        <img src=\"$qr\" alt=\"QR для Дії\" />
+                    </div>
+                    <div id='timerArea' style='margin: 1rem 1rem; font-weight: bold; color: #333'>Залишилось часу: 03:00</div>
+                    <div id='expiredArea' style='display: none; margin: 1rem 1rem; color: red'>
+                        QR-код застарілий. 
+                        <!-- <button onclick='location.reload()'>Оновити QR</button> -->
+                    </div>
+                    <script>
+                        (function() {
+                            const timerArea = document.getElementById('timerArea'),
+                                expiredArea = document.getElementById('expiredArea'),
+                                expireInSeconds = 180;
+                            let remaining = expireInSeconds;
+                            const formatTime = sec => {
+                                const m = String(Math.floor(sec / 60)).padStart(2, '0');
+                                const s = String(sec % 60).padStart(2, '0');
+                                return m + ':' + s;
+                            };
+                            const tick = () => {
+                                if (remaining <= 0) {
+                                    timerArea.style.display = 'none';
+                                    expiredArea.style.display = 'block';
+                                    return;
+                                }
+                                timerArea.textContent = 'Залишилось часу: ' + formatTime(remaining);
+                                remaining--;
+                                setTimeout(tick, 1000); 
+                            };
+                            tick();
+                        })();
+                    </script>
+                "
             ];
         } catch (\Exception $e) {
             Log::error('Sign request error: ' . $e->getMessage(), ['exception' => $e]);
-            return ['#tokenArea' => '<pre>' . $e->getMessage() . '</pre>'];
+            return [
+                'success' => false,
+                'error' => $e->getMessage(),
+                '#tokenArea' => '<pre>' . $e->getMessage() . '</pre>'
+            ];
         }
     }
 
@@ -369,7 +390,7 @@ class DiiaSign extends Controller
 
             $recipient = $pendingData['recipient'];
             $date = Carbon::now()->format('Y-m-d');
-            $signedFolder = storage_path('app/diia_signed/' . $date . '_' . $recipient . '/' . $requestId);
+            $signedFolder = storage_path('app/diia_signed/' . $recipient . '/' . $date . '/' . $requestId);
 
             File::makeDirectory($signedFolder, 0755, true);
 
@@ -391,11 +412,25 @@ class DiiaSign extends Controller
             $pendingData['status'] = 'done';
             File::put($dataFile, json_encode($pendingData, JSON_PRETTY_PRINT));
 
-            // Clean up session data
             Session::forget(['diia_offer_id', 'diia_branch_id', 'diia_token', 'diia_request_id']);
 
-            $this->deleteFolder($tempFolder);
+            if (!empty($pendingData['email'])) {
+                try {
+                    $result = Mail::raw("Ми отримали ваше повідомлення:\n ***\n" . $pendingData['text'] . "\n ***\nВідбувається обробка...", function($message) use ($pendingData) {
+                        $message->to($pendingData['email']);
+                        $message->subject('Дякуємо!');
+                        $message->from('office@digital.bukoda.gov.ua', 'Digital Bukoda');
+                    });
+                    Log::info("Лист відправлено на {$pendingData['email']}", ['result' => $result]);
+                } catch (\Exception $e) {
+                    Log::error("Помилка при відправці листа: " . $e->getMessage(), ['exception' => $e]);
+                }
+            } else {
+                Log::info("Email користувача порожній, підтверджувальний лист не відправлено.");
+            }
 
+            $this->deleteFolder($tempFolder);
+            
             return response()->json([
                 'success' => true,
                 'status' => 'done',
@@ -446,6 +481,7 @@ class DiiaSign extends Controller
                     ];
                 }
             }
+            // ПЕРЕРОБИТИ
             return [
                 'success' => true,
                 'status' => 'pending',
@@ -498,7 +534,12 @@ class DiiaSign extends Controller
                 return false;
             }
             \Log::info("Папка успішно видалена: $path");
-            return true;
+
+            return [
+                'success' => true,
+                'status' => 'done',
+                'message' => 'Документ успішно збережено.'
+            ];
         } catch (\Exception $e) {
             \Log::error("Помилка при видаленні папки $path: " . $e->getMessage());
             return false;
@@ -535,7 +576,7 @@ class DiiaSign extends Controller
             $date = \Carbon\Carbon::now()->format('Ymd');
             $random = \Str::random(6);
             $requestId = (string) \Str::uuid();
-            $basePath = storage_path("app/submit_appeal/dep_{$recipient}_{$date}/submit_{$requestId}");
+            $basePath = storage_path("app/submit_appeal/dep_{$recipient}/{$date}/submit_{$requestId}");
 
             \File::makeDirectory($basePath, 0775, true, true);
 
@@ -566,6 +607,17 @@ class DiiaSign extends Controller
             } else {
                 \Log::error('No files received in request');
                 throw new \Exception('Не завантажено жодного файлу.');
+            }
+
+            try {
+                $result = \Mail::raw("Ми отримали ваше звернення. Воно обробляється.", function($message) use ($formData) {
+                    $message->to($formData['email']);
+                    $message->subject('Підтвердження отримання звернення');
+                    $message->from('office@digital.bukoda.gov.ua', 'Digital Bukoda');
+                });
+                \Log::info("Лист відправлено на {$formData['email']}", ['result' => $result]);
+            } catch (\Exception $e) {
+                \Log::error("Помилка при відправці листа: " . $e->getMessage(), ['exception' => $e]);
             }
 
             return [

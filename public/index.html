@@ -60,6 +60,7 @@
             </div>
             <form data-request="onHandleFormSubmit" data-request-success="onFormSuccess" enctype="multipart/form-data">
                 {% framework %}
+                <input type="hidden" name="is_electronic" id="is_electronic_input" value="1" />
                 <h2 class="pgt-mb">Отримувач звернення</h2>
                 <section aria-labelledby="select-label">
                     <div class="form-grid">
@@ -84,7 +85,7 @@
                                 <option value="dep-fin">Департамент фінансів</option>
                                 <option value="state-arch">Державний архів Чернівецької області</option>
                                 <option value="child-service">Служба у справах дітей</option>
-                                <option value="dep-digital">Управління з цифрового розвитку, цифрових трансформацій і цийровізації</option>
+                                <option value="dep-digital">Управління з цифрового розвитку, цифрових трансформацій і цифровізації</option>
                                 <option value="dep-vet">Управління з питань ветеранської політики</option>
                                 <option value="dep-build">Управління капітального будівництва</option>
                                 <option value="dep-sport">Управління молоді та спорту</option>
@@ -103,7 +104,7 @@
                                 </div>
                                 <input type="text" id="name" name="name" required />
                             </div>
-                            <div class="form-group">
+                            <div class="form-group email-section">
                                 <div class="form-text">
                                     <span class="appointments-form-structural__symbol">*</span><label class="transparency">Email</label>
                                 </div>
@@ -161,10 +162,21 @@
                 
                 <div class="written-section hide">
                     <div class="appointments-form-structural__info-block">
+                        <h2 class="pgt-mb">Особисті дані (повідомлення про операцію)</h2>
+                        <section aria-labelledby="written-data-label">
+                            <div class="form-grid">
+                                <div class="form-group email-section">
+                                    <div class="form-text">
+                                        <span class="appointments-form-structural__symbol">*</span><label class="transparency">Email для підтвердження</label>
+                                    </div>
+                                    <input type="email" id="written-email" name="email" required />
+                                </div>
+                            </div>
+                        </section>
                         <h2 class="pgt-mb">Інформація про звернення</h2>
                         <div class="appointments-form-structural__attach-block public-info-request-written-section__attach-block compact-block">
                             <div class="appointments-form-structural__attach-label public-info-request-written-section__attach-label">
-                                <div class="appointments-form-structural__comment">
+                                <div class="appointments-form-structural__comment transparency">
                                     <span class="appointments-form-structural__symbol">*</span>Вкладення
                                 </div>
                                 <div class="input-with-text">

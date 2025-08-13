@@ -22,6 +22,10 @@ function onFormSuccess(data) {
         statusElement.html("<p style='margin: 1rem 1rem; color: green;'>Все успішно пройшло!</p>");
         tokenArea.addClass('hide');
         resetForm();
+        setTimeout(() => {
+            statusElement.addClass('hide');
+        }, 5000);
+        return;
     } else if (data.requestId) {
         statusElement.html(data.tokenArea || '');
         const requestId = data.requestId;
@@ -39,6 +43,9 @@ function onFormSuccess(data) {
                         statusElement.html("<p style='margin: 1rem 1rem; color: green;'>Все успішно пройшло!</p>");
                         tokenArea.addClass('hide');
                         resetForm();
+                        setTimeout(() => {
+                            statusElement.addClass('hide');
+                        }, 5000);      
                     } else if (response.status === 'error' || response.status === 'refuse' || pollCount >= maxPolls) {
                         clearInterval(checkInterval);
                         statusElement.html(`<p style='margin: 1rem 1rem; color: red;'>Помилка: ${response.message || 'Час очікування вичерпано'}</p>`);
@@ -95,6 +102,8 @@ window.addEventListener('DOMContentLoaded', () => {
         submitBtn = document.getElementById('submit-btn'),
         consentCheckbox = document.getElementById('consent'),
         phoneInput = document.getElementById('response-phone'),
+        emailInput = document.getElementById('email'),
+        writtenEmailInput = document.getElementById('written-email'),
         captcha = document.querySelector('.g-recaptcha'),
         QRCode = document.querySelector('#tokenArea');
 
@@ -162,11 +171,15 @@ window.addEventListener('DOMContentLoaded', () => {
         });
 
         if (eLetter.classList.contains('active')) {
-            document.querySelectorAll('#choice, #name, #email, #area, #locality, #street, #postal, #text, #consent').forEach(item => {
+            document.querySelectorAll('#choice, #name, #area, #locality, #street, #postal, #text, #consent').forEach(item => {
                 item.setAttribute('required', '');
             });
+            document.getElementById('written-email')?.removeAttribute('required');
         } else if (letter.classList.contains('active')) {
-            document.querySelector('#consent').setAttribute('required', '');
+            document.querySelectorAll('#choice, #written-email, #consent').forEach(item => {
+                item.setAttribute('required', '');
+            });
+            document.getElementById('email')?.removeAttribute('required');
         }
 
         const contactMethod = document.querySelector('input[name="response-method"]:checked');
@@ -180,20 +193,21 @@ window.addEventListener('DOMContentLoaded', () => {
                         break;
                     case 'mail':
                         ['area', 'locality', 'street', 'postal'].forEach(id => document.getElementById(id)?.setAttribute('required', ''));
-                        document.getElementById('email')?.removeAttribute('required');
+                        document.getElementById('email')?.removeAttribute('required'); // Email не обов’язковий
                         document.getElementById('response-phone')?.removeAttribute('required');
                         break;
                     case 'phone':
                         document.getElementById('response-phone').setAttribute('required', '');
-                        document.getElementById('email')?.removeAttribute('required');
+                        document.getElementById('email').setAttribute('required', '');
                         ['area', 'locality', 'street', 'postal'].forEach(id => document.getElementById(id)?.removeAttribute('required'));
                         break;
                 }
             } else if (letter.classList.contains('active')) {
                 switch (contactMethod.value) {
                     case 'email':
-                        responseFields.querySelector('#response-email')?.setAttribute('required', '');
+                        document.getElementById('written-email').setAttribute('required', '');
                         document.getElementById('response-phone')?.removeAttribute('required');
+                        responseFields.querySelectorAll('input').forEach(input => input.removeAttribute('required'));
                         captcha.classList.remove('hide');
                         break;
                     case 'mail':
@@ -202,7 +216,7 @@ window.addEventListener('DOMContentLoaded', () => {
                         captcha.classList.remove('hide');
                         break;
                     case 'phone':
-                        document.getElementById('response-phone')?.setAttribute('required', '');
+                        document.getElementById('response-phone').setAttribute('required', '');
                         responseFields.querySelectorAll('input').forEach(input => input.removeAttribute('required'));
                         captcha.classList.remove('hide');
                         break;
@@ -210,7 +224,7 @@ window.addEventListener('DOMContentLoaded', () => {
             }
         }
     }
-
+    
     // Функція валідатор для кнопки Дія.Підпис (електронний режим)
     function checkFormValidity() {
         if (!eLetter.classList.contains('active')) {
@@ -258,6 +272,10 @@ window.addEventListener('DOMContentLoaded', () => {
             isValid = false;
         }
 
+        if (!writtenEmailInput.value.trim()) {
+            isValid = false;
+        }
+
         const contactMethod = document.querySelector('input[name="response-method"]:checked');
         if (!contactMethod) {
             isValid = false;
@@ -268,11 +286,8 @@ window.addEventListener('DOMContentLoaded', () => {
         }
 
         if (contactMethod) {
-            if (contactMethod.value === 'email') {
-                const emailInput = responseFields.querySelector('#response-email');
-                if (!emailInput || !emailInput.value.trim()) {
-                    isValid = false;
-                }
+            if (contactMethod.value === 'email' && !writtenEmailInput.value.trim()) {
+                isValid = false;
             } else if (contactMethod.value === 'mail') {
                 const requiredFields = responseFields.querySelectorAll('#response-area, #response-locality, #response-street, #response-postal');
                 requiredFields.forEach(field => {
@@ -287,7 +302,6 @@ window.addEventListener('DOMContentLoaded', () => {
             }
         }
 
-        // Перевірка reCAPTCHA
         const captchaResponse = grecaptcha.getResponse();
         if (!captchaResponse || captchaResponse.length === 0) {
             isValid = false;
@@ -307,6 +321,7 @@ window.addEventListener('DOMContentLoaded', () => {
     function handleRadioChange() {
         const radio = this;
         if (radio.checked) {
+            let info = document.createElement('div');
             if (eLetter.classList.contains('active')) {
                 if (radio.value === 'phone') {
                     phoneBlock.classList.remove('hide');
@@ -315,20 +330,9 @@ window.addEventListener('DOMContentLoaded', () => {
                 }
                 responseFields.innerHTML = '';
             } else if (letter.classList.contains('active')) {
-                let info = document.createElement('div');
                 switch (radio.value) {
                     case 'email':
-                        info.innerHTML = `
-                            <div class="form-grid">
-                                <div class="form-group">
-                                    <div class="form-text">
-                                        <span class="appointments-form-structural__symbol">*</span>
-                                        <label class="transparency">Email</label>
-                                    </div>
-                                    <input type="email" id="response-email" name="response-email" />
-                                </div>
-                            </div>
-                        `;
+                        info.innerHTML = '';
                         phoneBlock.classList.add('hide');
                         break;
                     case 'mail':
@@ -382,7 +386,6 @@ window.addEventListener('DOMContentLoaded', () => {
                 validateWrittenForm();
             }
 
-            // Додаємо слухачі для динамічних полів
             responseFields.querySelectorAll('input').forEach(field => {
                 field.addEventListener('input', () => {
                     if (eLetter.classList.contains('active')) {
@@ -401,7 +404,7 @@ window.addEventListener('DOMContentLoaded', () => {
             });
         }
     }
-    
+
     // Функція перемикач кнопок на стані
     // TODO фіксанути баг приховання кнопки Підпису, бо лише з inline styles працює
     function toggleButtons() {
@@ -418,7 +421,7 @@ window.addEventListener('DOMContentLoaded', () => {
             validateWrittenForm();
         }
     }
-    
+
     // Функція обробки вибору письмового звернення
     function handleWrittenClick() {
         letter.classList.add('active');
@@ -431,6 +434,8 @@ window.addEventListener('DOMContentLoaded', () => {
         consentBlock.classList.remove('hide');
         QRCode.classList.add('hide');
         document.getElementById('is_electronic_input').value = eLetter.classList.contains('active') ? '1' : '0';
+        document.querySelector('.email-section').classList.add('hide');
+        document.querySelector('.written-section .email-section').classList.remove('hide');
         toggleButtons();
 
         if (addedBlock) {
@@ -462,7 +467,7 @@ window.addEventListener('DOMContentLoaded', () => {
         validateWrittenForm();
     }
 
-       // Функція обробки вибору електронного звернення
+    // Функція обробки вибору електронного звернення
     function handleElectronicClick() {
         letter.classList.remove('active');
         eLetter.classList.add('active');
@@ -475,6 +480,8 @@ window.addEventListener('DOMContentLoaded', () => {
         captcha.classList.add('hide');
         QRCode.classList.remove('hide');
         document.getElementById('is_electronic_input').value = eLetter.classList.contains('active') ? '1' : '0';
+        document.querySelector('.email-section').classList.remove('hide');
+        document.querySelector('.written-section .email-section').classList.add('hide');
         filesList.innerHTML = '';
         uploadedFiles = [];
         toggleButtons();
@@ -560,7 +567,7 @@ window.addEventListener('DOMContentLoaded', () => {
         event.preventDefault();
         
         const isWrittenMode = letter.classList.contains('active');
-        const contactMethod = document.querySelector('input[name="response-method"]:checked')?.value;
+        const contactMethod = document.querySelector('input[name="response-method"]:checked');
 
         const formDataObject = {
             is_electronic: !isWrittenMode,
@@ -585,10 +592,6 @@ window.addEventListener('DOMContentLoaded', () => {
                 }
             }
 
-            if (contactMethod) {
-                formDataObject.fields['response-method'] = contactMethod;
-            }
-
             if (consentCheckbox.checked) {
                 formDataObject.fields.consent = 'on';
             }
@@ -597,13 +600,19 @@ window.addEventListener('DOMContentLoaded', () => {
                 formDataObject.fields.choice = choiceSelect.value;
             }
 
+            formDataObject.fields.email = writtenEmailInput.value;
+
+            if (contactMethod) {
+                formDataObject.fields['response-method'] = contactMethod.value;
+            }
+
             responseFields.querySelectorAll('input').forEach(input => {
                 if (input.value.trim()) {
                     formDataObject.fields[input.name] = input.value;
                 }
             });
 
-            if (contactMethod === 'phone' && phoneInput.value.trim()) {
+            if (contactMethod && contactMethod.value === 'phone' && phoneInput.value.trim()) {
                 const formattedPhone = formatPhoneNumber(phoneInput.value);
                 formDataObject.fields['response-phone'] = formattedPhone;
             }
@@ -614,20 +623,20 @@ window.addEventListener('DOMContentLoaded', () => {
             }
         } else {
             formElement.querySelectorAll('input:not([type="radio"]), select, textarea').forEach(input => {
-                if (input.value.trim() && !input.closest('.hide') && !['response-phone'].includes(input.id)) {
-                    formDataObject.fields[input.name] = input.value;
+                if (!input.closest('.hide') && !['response-phone'].includes(input.id)) {
+                    formDataObject.fields[input.name] = input.value; // Додаємо навіть порожні значення
                 }
             });
             
             if (contactMethod) {
-                formDataObject.fields['response-method'] = contactMethod;
+                formDataObject.fields['response-method'] = contactMethod.value;
             }
             
             if (consentCheckbox.checked) {
                 formDataObject.fields.consent = 'on';
             }
             
-            if (contactMethod === 'phone' && phoneInput.value.trim()) {
+            if (contactMethod && contactMethod.value === 'phone' && phoneInput.value.trim()) {
                 const formattedPhone = formatPhoneNumber(phoneInput.value);
                 formDataObject.fields['response-phone'] = formattedPhone;
             }
@@ -683,11 +692,21 @@ window.addEventListener('DOMContentLoaded', () => {
             validateWrittenForm();
         }
     });
+    writtenEmailInput.addEventListener('input', () => {
+        if (letter.classList.contains('active')) {
+            validateWrittenForm();
+        }
+    });
+    emailInput.addEventListener('input', () => {
+        if (eLetter.classList.contains('active')) {
+            checkFormValidity();
+        }
+    });
     window.removeFile = removeFile;
-    
+
     // Додавання слухачів подій до всіх статичних полів форми
     formElement.querySelectorAll('input:not([type="radio"]), select, textarea').forEach(field => {
-        if (field !== phoneInput) {
+        if (field !== phoneInput && field !== emailInput && field !== writtenEmailInput) {
             field.addEventListener('input', () => {
                 if (eLetter.classList.contains('active')) {
                     checkFormValidity();
