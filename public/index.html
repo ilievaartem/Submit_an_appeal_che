@@ -4,7 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Звернення громадян</title>
+    <script src="https://www.google.com/recaptcha/api.js" async defer></script>
+
+    <link rel="stylesheet" href="/resources/css/normalize.css" />
+    <link rel="stylesheet" href="/resources/css/zv.css" />
+
     <link rel="stylesheet" href="/resources/css/style.css" />
+    <link rel="stylesheet" href="/resources/css/effects.css" />
+    <link rel="icon" href="/resources/assets/facebook.png"  type="image/x-icon" />
+    <link rel="stylesheet" href= "https://maxst.icons8.com/vue-static/landings/line-awesome/font-awesome-line-awesome/css/all.min.css" >
 </head>
 <body>
     <header class="main-header">
@@ -38,8 +46,7 @@
             </div>
         </div>
     </header>
-    <main class="appointments-form-structural">
-        <h1 class="appointments-form-structural__title">Подати звернення</h1>
+        <main class="appointments-form-structural">
         <nav class="nav-options">
             <ul>
                 <li><a href="#" class="active" data-electronically>Електронний</a></li>
@@ -58,7 +65,7 @@
                     <span class="appointments-form-structural__symbol">*</span>Позначає обов'язкове поле
                 </p>
             </div>
-            <form data-request="onHandleFormSubmit" data-request-success="onFormSuccess" enctype="multipart/form-data">
+            <form id="appeal-form" enctype="multipart/form-data">
                 {% framework %}
                 <input type="hidden" name="is_electronic" id="is_electronic_input" value="1" />
                 <h2 class="pgt-mb">Отримувач звернення</h2>
@@ -202,6 +209,9 @@
                 </div>
 
                 <h2 class="pgt-mb">Отримати відповідь на</h2>
+                <div class="appointments-form-structural__comment transparency">
+                    <span class="appointments-form-structural__symbol">*</span>Виберіть один варіант зворотнього зв'язку
+                </div>
                 <section aria-labelledby="radio-label" class="response-section">
                     <div class="radio-group">
                         <label>
@@ -236,14 +246,14 @@
                     </div>
                 </div>
 
+                <div class="g-recaptcha hide pgt-mb" data-sitekey="6LcsZIsrAAAAAB08cgoeQwqcX7g4oSKpm7-dEbZj"></div>
                 <div class="form-grid" id="consent-block">
                     <div class="consent-group">
                         <input type="checkbox" id="consent" name="consent" required />
                         <label class="transparency consent-label" for="consent">
                             Реєструючи звернення, даю згоду на обробку персональних даних
                         </label>
-                    </div>
-                    <div class="g-recaptcha hide" data-sitekey="6LcsZIsrAAAAAB08cgoeQwqcX7g4oSKpm7-dEbZj"></div>    
+                    </div>  
                 </div>
 
                 <div class="submit-container">

@@ -27,26 +27,88 @@ class DiiaSign extends Controller
 
     public function onSignRequest()
     {
-        $recaptchaResponse = post('g-recaptcha-response', '');
-        if ($recaptchaResponse) {
-            \Log::warning('reCAPTCHA response received for electronic appeal, ignoring');
-        }
         \Log::info('onSignRequest called', ['input' => post()]);
         try {
-            $recipient = post('choice', '');
-            $name = post('name', '');
-            $email = post('email', ''); 
-            $text = post('text', '');
-            $district = post('area', '');
-            $location = post('locality', '');
-            $street = post('street', '');
-            $house = post('postal', '');
-            $responseMethod = post('response-method', 'email');
-            $responsePhone = post('response-phone', '');
-            $isElectronic = post('is_electronic') == '1';
+            $postAll = request()->all();
 
-            if (strlen(trim($district)) < 4) {
+            $fields = post('fields');
+            if (is_string($fields)) {
+                $decoded = json_decode($fields, true);
+                if (json_last_error() === JSON_ERROR_NONE && is_array($decoded)) {
+                    $fields = $decoded;
+                }
+            }
+            $fields = is_array($fields) ? $fields : [];
+
+            $get = fn($key, $default = '') => $fields[$key] ?? post($key, $default);
+
+            $recipient = $get('choice', $get('recipient', ''));
+            $name = $get('name', post('name', ''));
+            $emailCandidate = $get('email', post('email', ''));
+            $text = $get('text', post('text', ''));
+            $district = $get('area', $get('district', $get('region', '')));
+            $location = $get('locality', post('locality', ''));
+            $street = $get('street', post('street', ''));
+            $house = $get('postal', $get('house', post('postal', '')));
+            $responseMethod = $get('response-method', post('response-method', 'email'));
+            $responsePhone = $get('response-phone', post('response-phone', ''));
+
+            $findEmailRecursive = function ($data) use (&$findEmailRecursive) {
+                if (!is_array($data)) return null;
+                foreach ($data as $k => $v) {
+                    if (is_string($k) && stripos($k, 'email') !== false && is_string($v) && trim($v) !== '') {
+                        return trim($v);
+                    }
+                    if (is_array($v)) {
+                        $found = $findEmailRecursive($v);
+                        if ($found) return $found;
+                    }
+                }
+                return null;
+            };
+            if (empty($emailCandidate)) {
+                $fallback = $findEmailRecursive($postAll);
+                if ($fallback) {
+                    $emailCandidate = $fallback;
+                }
+            }
+
+            $email = is_string($emailCandidate) ? preg_replace('/[^\P{C}\n]+/u', '', trim($emailCandidate)) : '';
+            $districtTrimmed = is_string($district) ? trim($district) : '';
+            $name = is_string($name) ? trim($name) : '';
+            $text = is_string($text) ? trim($text) : '';
+
+            $rawElectronic = post('is_electronic', post('isElectronic', $postAll['is_electronic'] ?? null));
+            $isElectronic = in_array($rawElectronic, [true, '1', 1, 'true', 'on', 'yes'], true);
+
+            if ($isElectronic && (mb_strtolower($responseMethod, 'UTF-8') === mb_strtolower('email', 'UTF-8'))) {    
+                $trimmedEmail = trim($email);
+                if (empty($trimmedEmail)) {
+                    \Log::warning('Empty email when response method is email', [
+                        'responseMethod' => $responseMethod
+                    ]);
+                    return ['#tokenArea' => '<pre>Будь ласка, введіть адресу email!</pre>'];
+                }
+                
+                if (!preg_match('/^[^\s@]+@[^\s@]+\.[^\s@]+$/', $trimmedEmail)) {
+                    \Log::warning('Invalid email format', [
+                        'email' => $trimmedEmail
+                    ]);
+                    return ['#tokenArea' => '<pre>Будь ласка, введіть коректну адресу email!</pre>'];
+                }
+                
+                $email = $trimmedEmail;
+            }
+
+            if (mb_strlen($districtTrimmed ?? '', 'UTF-8') < 4) {
+                \Log::warning('District validation failed', ['district' => $district, 'districtTrimmed' => $districtTrimmed]);
                 return ['#tokenArea' => '<pre>Район має містити щонайменше 4 символи!</pre>'];
+            }
+
+            if (empty($recipient) || empty($name) || empty($text) ||
+                empty($districtTrimmed) || empty($location) || empty($street) || empty($house)) {
+                \Log::warning('Required fields missing', compact('recipient','name','text','districtTrimmed','location','street','house'));
+                return ['#tokenArea' => '<pre>Заповніть усі обов’язкові поля!</pre>'];
             }
 
             if (empty($recipient) || empty($name) || empty($text) || 
@@ -55,7 +117,6 @@ class DiiaSign extends Controller
             }
 
             $customFullAddress = "$location, $street, $house";
-
             $requestId = (string) Str::uuid();
 
             $combinedData = $recipient . $name . $email . $text . $district . $location . $street . $house;
@@ -75,25 +136,27 @@ class DiiaSign extends Controller
             }
 
             $normalize = fn($value) => json_decode('"' . $value . '"', true, 512, JSON_UNESCAPED_UNICODE) ?: $value;
-
+            
             $normalizedData = [
-                'hash' => $hashBase64,
-                'filename' => $fileName,
-                'recipient' => $recipient,
-                'name' => $normalize($name),
-                'email' => $email, 
-                'text' => $normalize($text),
-                'district' => $normalize($district),
-                'location' => $normalize($location),
-                'street' => $normalize($street),
-                'house' => $normalize($house),
-                'region' => 'Чернівецька область', 
+                'request_id'      => $requestId,
+                'recipient'       => $recipient,
+                'name'            => $name,
+                'email'           => $email,
+                'text'            => $text,
+                'district'        => $district,
+                'location'        => $location,
+                'street'          => $street,
+                'house'           => $house,
                 'response_method' => $responseMethod,
-                'response_phone' => $responsePhone,
-                'status' => 'pending'
+                'response_phone'  => $responsePhone,
+                'filename'        => $fileName,
+                'status'          => 'pending',
+                'created_at'      => Carbon::now()->toDateTimeString(),
             ];
 
             File::put($tempFolder . '/data.json', json_encode($normalizedData, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+            \Log::info('Data saved to data.json', $normalizedData);
+
 
             $diiaHost = $this->diiaHost;
             $acquirerToken = $this->acquirerToken;
@@ -251,7 +314,13 @@ class DiiaSign extends Controller
                 ]
             ]);
 
-            Log::info('Deeplink response:', $deeplink->json());
+            Log::info('Deeplink response:', 
+            [
+                'status' => $deeplink->status(),
+                'headers' => $deeplink->headers(),
+                'body' => $deeplink->body(),
+                'response' => $deeplink->json()
+            ]);
 
             if (!$deeplink->successful()) {
                 Log::error('Deeplink creation failed', [
@@ -262,6 +331,8 @@ class DiiaSign extends Controller
             }
 
             Session::put('diia_request_id', $uuid);
+
+            Session::put('diia_request_timestamp_' . $uuid, Carbon::now()->timestamp);
 
             $link = $deeplink->json()['deeplink'];
             $qr = "https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=" . urlencode($link);
@@ -409,39 +480,24 @@ class DiiaSign extends Controller
             File::makeDirectory($signedFolder, 0755, true);
 
             File::put($signedFolder . '/' . $pendingData['filename'], $pendingData['text']);
-            File::put($signedFolder . '/user_data.json', json_encode([
-                'name' => $pendingData['name'],
-                'email' => $pendingData['email'],
-                'recipient' => $pendingData['recipient'],
-                'district' => $pendingData['district'],
-                'location' => $pendingData['location'],
-                'street' => $pendingData['street'],
-                'house' => $pendingData['house'],
-                'subject_cn' => $cn,
-                'response_method' => $pendingData['response_method'] ?? 'email',
-                'response_phone' => $pendingData['response_phone'] ?? ''
-            ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+                File::put($signedFolder . '/user_data.json', json_encode([
+                    'name' => $pendingData['name'],
+                    'email' => $pendingData['email'],
+                    'recipient' => $pendingData['recipient'],
+                    'district' => $pendingData['district'],
+                    'location' => $pendingData['location'],
+                    'street' => $pendingData['street'],
+                    'house' => $pendingData['house'],
+                    'subject_cn' => $cn,
+                    'response_method' => $pendingData['response_method'],
+                    'response_phone' => $pendingData['response_phone'] ?? ''
+                ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
             File::put($signedFolder . '/signed.p7s', base64_decode($signature));
 
             $pendingData['status'] = 'done';
             File::put($dataFile, json_encode($pendingData, JSON_PRETTY_PRINT));
 
             Session::forget(['diia_offer_id', 'diia_branch_id', 'diia_token', 'diia_request_id']);
-
-            if (!empty($pendingData['email'])) {
-                try {
-                    $result = Mail::raw("Ми отримали ваше повідомлення:\n ***\n" . $pendingData['text'] . "\n ***\nВідбувається обробка...", function($message) use ($pendingData) {
-                        $message->to($pendingData['email']);
-                        $message->subject('Дякуємо!');
-                        $message->from('office@digital.bukoda.gov.ua', 'Digital Bukoda');
-                    });
-                    Log::info("Лист відправлено на {$pendingData['email']}", ['result' => $result]);
-                } catch (\Exception $e) {
-                    Log::error("Помилка при відправці листа: " . $e->getMessage(), ['exception' => $e]);
-                }
-            } else {
-                Log::info("Email користувача порожній, підтверджувальний лист не відправлено.");
-            }
 
             $departmentNames = [
                 'apparat' => 'Апарат',
@@ -477,35 +533,44 @@ class DiiaSign extends Controller
             Від кого: {$pendingData['name']},\n
             Email: {$pendingData['email']},\n
             Адреса: {$pendingData['district']}, {$pendingData['location']}, {$pendingData['street']}, {$pendingData['house']},\n
-            Установа: $fullRecipientName,\n
+            Звернення до: $fullRecipientName,\n
             Метод відповіді: {$pendingData['response_method']},\n
             Телефон: {$pendingData['response_phone']}\n
             ----------------------------------------
-            Текст звернення:
+            Текст звернення:\n
             {$pendingData['text']}\n
             ----------------------------------------
             Підписано Дією (CN: $cn)
-            ----------------------------------------
             EOD;
 
             try {
-                Mail::raw($adminMessage, function($message) use ($signedFolder, $pendingData) {
-                    $message->to('office@digital.bukoda.gov.ua');
-                    $message->subject('Нове електронне звернення (ID: ' . $requestId . ')');
-                    $message->from('bukodagovernment@gmail.com', 'Bukoda Government');
-                    if (File::exists($signedFolder . '/' . $pendingData['filename'])) {
-                        $message->attach($signedFolder . '/' . $pendingData['filename']);
+                if (!empty($pendingData['email'])) {
+                    Mail::raw("Підтвердження прийняття звернення\nДякуємо, ваше звернення прийнято. Номер запиту: {$requestId}", function ($message) use ($pendingData) {
+                        $message->to($pendingData['email'])
+                                ->subject('Підтвердження прийняття звернення')
+                                ->from('office@digital.bukoda.gov.ua', 'Digital Bukoda');
+                    });
+                } else {
+                    Log::info('Email користувача порожній, підтверджувальний лист не відправлено.');
+                }
+
+                $adminEmail = 'office@digital.bukoda.gov.ua';
+                $textFilePath = $signedFolder . '/' . $pendingData['filename'];
+                $p7sPathFinal = $signedFolder . '/signed.p7s';
+                Mail::raw($adminMessage, function ($message) use ($adminEmail, $requestId, $textFilePath, $p7sPathFinal) {
+                    $message->to($adminEmail)
+                            ->subject("Нове електронне звернення: {$requestId}")
+                            ->from('bukodagovernment@gmail.com', 'Bukoda Government');
+                    if (File::exists($textFilePath)) {
+                        $message->attach($textFilePath);
                     }
-                    if (File::exists($signedFolder . '/user_data.json')) {
-                        $message->attach($signedFolder . '/user_data.json');
-                    }
-                    if (File::exists($signedFolder . '/signed.p7s')) {
-                        $message->attach($signedFolder . '/signed.p7s');
+                    if (File::exists($p7sPathFinal)) {
+                        $message->attach($p7sPathFinal);
                     }
                 });
-                Log::info("Лист адміністратору відправлено для електронного звернення");
+
             } catch (\Exception $e) {
-                Log::error("Помилка при відправці листа адміністратору: " . $e->getMessage(), ['exception' => $e]);
+                Log::error('Помилка при відправці листа адміністратору: ' . $e->getMessage(), ['exception' => $e]);
             }
 
             $this->deleteFolder($tempFolder);
@@ -536,42 +601,64 @@ class DiiaSign extends Controller
         if (!$requestId) {
             return [
                 'success' => false,
-                'error' => 'Missing request_id'
+                'error' => 'Missing request_id',
+                'reset_form' => false
             ];
         }
 
         $signedFolderPath = storage_path('app/diia_signed');
-        $folder = null;
+        $tempFolder = storage_path('app/diia_temp/' . $requestId);
+        $dataFile = $tempFolder . '/data.json';
 
-        $directories = File::glob($signedFolderPath . '/*/' . $requestId);
+        $directories = File::glob($signedFolderPath . '/*/*/' . $requestId);
         if (!empty($directories) && File::isDirectory($directories[0])) {
-            $folder = $directories[0];
-        }
-
-        if (!$folder) {
-            $tempFolder = storage_path('app/diia_temp/' . $requestId);
-            if (File::exists($tempFolder . '/data.json')) {
-                $data = json_decode(File::get($tempFolder . '/data.json'), true);
-                if ($data['status'] === 'error' || $data['status'] === 'refuse') {
-                    return [
-                        'success' => false,
-                        'status' => $data['status'],
-                        'message' => $this->getStatusMessage($data['status'])
-                    ];
-                }
-            }
-            // ПЕРЕРОБИТИ
             return [
                 'success' => true,
-                'status' => 'pending',
-                'message' => 'Очікується підписання документа.'
+                'status' => 'done',
+                'message' => 'Документ успішно підписано та збережено.',
+                'reset_form' => true
+            ];
+        }
+
+        if (File::exists($dataFile)) {
+            $data = json_decode(File::get($dataFile), true);
+            if (!empty($data['status']) && in_array($data['status'], ['error', 'refuse'], true)) {
+                return [
+                    'success' => false,
+                    'status' => $data['status'],
+                    'message' => $this->getStatusMessage($data['status']),
+                    'reset_form' => true
+                ];
+            }
+        }
+
+        $requestTimestamp = Session::get('diia_request_timestamp_' . $requestId);
+        if ($requestTimestamp) {
+            $currentTime = Carbon::now()->timestamp;
+            $expireTime = 180; 
+            if ($currentTime - $requestTimestamp > $expireTime) {
+                Session::forget('diia_request_timestamp_' . $requestId);
+                return [
+                    'success' => false,
+                    'status' => 'expired',
+                    'message' => 'Час дії запиту минув.',
+                    'reset_form' => true
+                ];
+            }
+        } else {
+            return [
+                'success' => false,
+                'status' => 'not_found',
+                'message' => 'Запит не знайдено.',
+                'reset_form' => true
             ];
         }
 
         return [
             'success' => true,
-            'status' => 'done',
-            'message' => 'Документ успішно підписано та збережено.'
+            'status' => 'pending',
+            'message' => 'Очікується підписання документа.',
+            'reset_form' => false
         ];
     }
 
@@ -743,7 +830,7 @@ class DiiaSign extends Controller
             Дата: $submitDate,
             Час: $submitTime,\n
             Від кого: {$formData['email']},\n
-            Установа: $fullRecipientName,\n
+            Звернення до: $fullRecipientName,\n
             Метод відповіді: "$responseMethod",\n
             Телефон: $responsePhone,\n
             Адреса відповіді: $fullAddress
@@ -764,7 +851,7 @@ class DiiaSign extends Controller
             try {
                 Mail::raw($adminMessage, function($message) use ($basePath, $uploadedFiles, $requestId) {
                     $message->to('office@digital.bukoda.gov.ua');
-                    $message->subject('Нове письмове звернення (ID: submit_' . $requestId . ')');
+                    $message->subject('Нове письмове звернення: submit_' . $requestId . '');
                     $message->from('bukodagovernment@gmail.com', 'Bukoda Government');
                     if ($uploadedFiles) {
                         foreach ($uploadedFiles as $file) {

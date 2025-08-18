@@ -1,10 +1,9 @@
 "use strict";
 
-// Для глобальної роботи
 function onFormSuccess(data) {
     console.log('Form submission successful', data);
-    const statusElement = $('#status');
-    const tokenArea = $('#tokenArea');
+    const statusElement = document.getElementById('status');
+    const tokenArea = document.getElementById('tokenArea');
     const formElement = document.querySelector('form');
     const filesList = document.querySelector('.appointments-form-structural__files-list');
     const responseFields = document.getElementById('response-fields');
@@ -12,54 +11,89 @@ function onFormSuccess(data) {
     const eLetter = document.querySelector('[data-electronically]');
     const captcha = document.querySelector('.g-recaptcha');
 
-    if (!data.success) {
-        statusElement.html(`<p style='margin: 1rem 1rem; color: red;'>Помилка: ${data.error || 'Невідома помилка'}</p>`);
-        tokenArea.addClass('hide');
+    if (!data || data.success === false) {
+        if (statusElement) statusElement.innerHTML = `<p style='margin: 1rem 1rem; color: red;'>Помилка: ${data && data.error ? data.error : 'Невідома помилка'}</p>`;
+        if (tokenArea) tokenArea.classList.add('hide');
         return;
     }
 
+    // if (data.status === 'done' || data.status === 'error' || data.status === 'refuse' || data.status === 'expired' || data.status === 'not_found')
     if (data.status === 'done') {
-        statusElement.html("<p style='margin: 1rem 1rem; color: green;'>Все успішно пройшло!</p>");
-        tokenArea.addClass('hide');
+        if (statusElement) statusElement.innerHTML = "<p style='margin: 1rem 1rem; color: green;'>Все успішно пройшло!</p>";
+        if (tokenArea) tokenArea.classList.add('hide');
         resetForm();
         setTimeout(() => {
-            statusElement.addClass('hide');
+            if (statusElement) statusElement.classList.add('hide');
         }, 5000);
         return;
     } else if (data.requestId) {
-        statusElement.html(data.tokenArea || '');
+        if (data['#tokenArea'] && tokenArea) {
+            tokenArea.innerHTML = data['#tokenArea'];
+            tokenArea.classList.remove('hide');
+        }
         const requestId = data.requestId;
         let pollCount = 0;
         const maxPolls = 36; 
-
-        const checkInterval = setInterval(() => {
+        const pollInterval = setInterval(() => {
             pollCount++;
             oc.ajax('onCheckSignStatus', {
                 data: { request_id: requestId },
                 success: function(response) {
                     console.log('onCheckSignStatus response:', response);
                     if (response.success && response.status === 'done') {
-                        clearInterval(checkInterval);
-                        statusElement.html("<p style='margin: 1rem 1rem; color: green;'>Все успішно пройшло!</p>");
-                        tokenArea.addClass('hide');
+                        clearInterval(pollInterval);
+                        if (statusElement) statusElement.innerHTML = "<p style='margin: 1rem 1rem; color: green;'>Все успішно пройшло!</p>";
+                        if (tokenArea) tokenArea.classList.add('hide');
                         resetForm();
                         setTimeout(() => {
-                            statusElement.addClass('hide');
+                            if (statusElement) statusElement.classList.add('hide');
                         }, 5000);      
                     } else if (response.status === 'error' || response.status === 'refuse' || pollCount >= maxPolls) {
-                        clearInterval(checkInterval);
-                        statusElement.html(`<p style='margin: 1rem 1rem; color: red;'>Помилка: ${response.message || 'Час очікування вичерпано'}</p>`);
-                        tokenArea.addClass('hide');
+                        clearInterval(pollInterval);
+                        if (statusElement) statusElement.innerHTML = `<p style='margin: 1rem 1rem; color: red;'>Помилка: ${response.message || 'Час очікування вичерпано'}</p>`;
+                        if (tokenArea) tokenArea.classList.add('hide');
                     }
                 },
                 error: function(error) {
                     console.error('Polling error:', error);
-                    clearInterval(checkInterval);
-                    statusElement.html("<p style='margin: 1rem 1rem; color: red;'>Помилка при перевірці статусу</p>");
-                    tokenArea.addClass('hide');
+                    clearInterval(pollInterval);
+                    if (statusElement) statusElement.innerHTML = "<p style='margin: 1rem 1rem; color: red;'>Помилка при перевірці статусу</p>";
+                    if (tokenArea) tokenArea.classList.add('hide');
                 }
             });
         }, 5000);
+
+        const timerArea = document.getElementById('timerArea');
+        const expiredArea = document.getElementById('expiredArea');
+        if (timerArea && expiredArea) {
+            let remaining = 180;
+            const formatTime = (sec) => {
+                const m = String(Math.floor(sec / 60)).padStart(2, '0');
+                const s = String(sec % 60).padStart(2, '0');
+                return `${m}:${s}`;
+            };
+            timerArea.textContent = 'Залишилось часу: ' + formatTime(remaining);
+            const countdown = setInterval(() => {
+                remaining--;
+                if (remaining <= 0) {
+                    clearInterval(countdown);
+                    clearInterval(pollInterval);
+                    timerArea.style.display = 'none';
+                    expiredArea.style.display = 'block';
+                    if (statusElement) statusElement.innerHTML = "<p style='margin: 1rem 1rem; color: red;'>Час дії запиту минув. Згенеруйте QR повторно.</p>";
+                    return;
+                }
+                timerArea.textContent = 'Залишилось часу: ' + formatTime(remaining);
+            }, 1000);
+        }
+        return;
+    } else if (data.success) {
+        if (statusElement) statusElement.innerHTML = "<p style='margin: 1rem 1rem; color: green;'>Все успішно пройшло!</p>";
+        resetForm();
+        setTimeout(() => {
+            if (statusElement) statusElement.classList.add('hide');
+        }, 5000);
+        return;
     }
 
     function resetForm() {
@@ -69,14 +103,16 @@ function onFormSuccess(data) {
             if (responseFields) responseFields.innerHTML = '';
             if (phoneBlock) phoneBlock.classList.add('hide');
             if (captcha) captcha.classList.add('hide');
-            updateRequiredAttributes();
-            if (eLetter && eLetter.classList.contains('active')) {
-                checkFormValidity();
-            } else {
-                validateWrittenForm();
+            if (typeof updateRequiredAttributes === 'function') {
+                updateRequiredAttributes();
             }
-            if (window.grecaptcha) {
-                grecaptcha.reset();
+            if (eLetter && eLetter.classList.contains('active')) {
+                if (typeof checkFormValidity === 'function') checkFormValidity();
+            } else {
+                if (typeof validateWrittenForm === 'function') validateWrittenForm();
+            }
+            if (window.grecaptcha && grecaptcha.reset) {
+                try { grecaptcha.reset(); } catch (e) {}
             }
         }, 5000); 
     }
@@ -224,7 +260,7 @@ window.addEventListener('DOMContentLoaded', () => {
             }
         }
     }
-    
+
     // Функція валідатор для кнопки Дія.Підпис (електронний режим)
     function checkFormValidity() {
         if (!eLetter.classList.contains('active')) {
@@ -405,8 +441,6 @@ window.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // Функція перемикач кнопок на стані
-    // TODO фіксанути баг приховання кнопки Підпису, бо лише з inline styles працює
     function toggleButtons() {
         document.getElementById('is_electronic_input').value = eLetter.classList.contains('active') ? '1' : '0';
         if (eLetter.classList.contains('active')) {
@@ -422,7 +456,6 @@ window.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // Функція обробки вибору письмового звернення
     function handleWrittenClick() {
         letter.classList.add('active');
         eLetter.classList.remove('active');
@@ -456,7 +489,7 @@ window.addEventListener('DOMContentLoaded', () => {
                         </a>
                     </li>
                     <li>
-                        Надішліть звернення на нашу адресу для листування: Чернівецька обласна державна адміністрація, вулиця Грушевського, 1, м. Чернівці, Чернівецька область, 58000
+                        Надішліть звернення на нашу адресу для листування: Чернівецька обласна державна адміністрація, вулиця Грушевського, 1, м. Чернівці, Чернівецька область, 58700
                     </li>
                 </ol>
                 <p>Або ви можете надіслати своє звернення заповнивши форму нижче</p>
@@ -467,7 +500,6 @@ window.addEventListener('DOMContentLoaded', () => {
         validateWrittenForm();
     }
 
-    // Функція обробки вибору електронного звернення
     function handleElectronicClick() {
         letter.classList.remove('active');
         eLetter.classList.add('active');
@@ -575,6 +607,13 @@ window.addEventListener('DOMContentLoaded', () => {
             files: []
         };
 
+        const emailVal = eLetter.classList.contains('active') 
+            ? emailInput.value 
+            : writtenEmailInput.value;
+        if (emailVal) {
+            formDataObject.fields.email = emailVal.trim();
+        }
+
         if (isWrittenMode) {
             for (const file of uploadedFiles) {
                 try {
@@ -587,7 +626,8 @@ window.addEventListener('DOMContentLoaded', () => {
                     });
                 } catch (error) {
                     console.error('Error converting file to base64:', error);
-                    $('#status').html("<p style='margin: 1rem 1rem; color: red;'>Помилка при обробці файлів</p>");
+                    const statusEl = document.getElementById('status');
+                    if (statusEl) statusEl.innerHTML = "<p style='margin: 1rem 1rem; color: red;'>Помилка при обробці файлів</p>";
                     return;
                 }
             }
@@ -624,7 +664,7 @@ window.addEventListener('DOMContentLoaded', () => {
         } else {
             formElement.querySelectorAll('input:not([type="radio"]), select, textarea').forEach(input => {
                 if (!input.closest('.hide') && !['response-phone'].includes(input.id)) {
-                    formDataObject.fields[input.name] = input.value; // Додаємо навіть порожні значення
+                    formDataObject.fields[input.name] = input.value;
                 }
             });
             
@@ -652,7 +692,8 @@ window.addEventListener('DOMContentLoaded', () => {
             },
             error: function(error) {
                 console.error('Form submission error:', error);
-                $('#status').html("<p style='margin: 1rem 1rem; color: red;'>Помилка при відправці форми</p>");
+                const statusEl = document.getElementById('status');
+                if (statusEl) statusEl.innerHTML = "<p style='margin: 1rem 1rem; color: red;'>Помилка при відправці форми</p>";
             }
         });
     }
