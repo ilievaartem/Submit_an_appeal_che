@@ -32,13 +32,19 @@ function onFormSuccess(data) {
                 if (signBtn) { signBtn.disabled = true; signBtn.style.pointerEvents = 'none'; signBtn.setAttribute('aria-disabled','true'); }
                 if (submitBtn) { submitBtn.disabled = true; submitBtn.style.pointerEvents = 'none'; submitBtn.setAttribute('aria-disabled','true'); }
             }
-        } catch(_) {}
+        } catch(e) {
+            console.error('Error locking form:', e);
+        }
         resetForm();
         setTimeout(() => {
             if (statusElement) statusElement.classList.add('hide');
         }, 5000);
         return;
     } else if (data.requestId) {
+        if (statusElement) {
+            statusElement.classList.add('hide');
+            statusElement.innerHTML = '';
+        }
         const isSmallViewport = window.matchMedia('(max-width: 600px)').matches;
         if (isSmallViewport && data.deeplink) {
             try {
@@ -48,8 +54,8 @@ function onFormSuccess(data) {
             }
             if (tokenArea) {
                 tokenArea.innerHTML = `
+                    ${statusElement.classList.add('hide')}
                     <div style='margin: 1rem 1rem;'>Відкриваємо застосунок Дія для підпису… Якщо не відкривається, натисніть кнопку нижче.</div>
-                    <div style='margin: 0 1rem; font-weight: 600;'>Отримувач: ${document.querySelector('#choice')?.selectedOptions[0]?.textContent || ''}</div>
                     <div style='margin: 1rem 1rem;'>
                         <button type="button" id="openDiiaBtn" class="sign-btn">Відкрити Дія</button>
                     </div>
@@ -61,6 +67,10 @@ function onFormSuccess(data) {
         } else if (data['#tokenArea'] && tokenArea) {
             tokenArea.innerHTML = data['#tokenArea'];
             tokenArea.classList.remove('hide');
+            if (statusElement) {
+                statusElement.classList.add('hide');
+                statusElement.innerHTML = '';
+            }
             try {
                 if (typeof scrollToTokenArea === 'function') {
                     scrollToTokenArea(tokenArea);
@@ -796,20 +806,51 @@ window.addEventListener('DOMContentLoaded', () => {
 
         console.log('Form Submission:', formDataObject);
 
+        try {
+            const statusEl = document.getElementById('status');
+            if (statusEl) {
+                statusEl.classList.remove('hide');
+                statusEl.innerHTML = "<p style='margin: 1rem; color: #000;'>Зачекайте, будь ласка. Обробляємо надсилання…</p>";
+            }
+            if (typeof window.setAppealButtonsDisabled === 'function') {
+                window.setAppealButtonsDisabled(true);
+            }
+            window.formLocked = true;
+            formElement.setAttribute('aria-busy', 'true');
+        } catch(e) {
+            console.error('Error locking form:', e);
+        }
+
         oc.request(formElement, 'onHandleFormSubmit', {
             data: formDataObject,
             success: function(response) {
                 console.log('Form submission successful:', response);
+                try {
+                    window.formLocked = false;
+                    formElement.removeAttribute('aria-busy');
+                    if (typeof window.setAppealButtonsDisabled === 'function') {
+                        window.setAppealButtonsDisabled(false);
+                    }
+                } catch(_) {}
                 onFormSuccess(response);
             },
             error: function(error) {
                 console.error('Form submission error:', error);
                 const statusEl = document.getElementById('status');
                 if (statusEl) statusEl.innerHTML = "<p style='margin: 1rem 1rem; color: red;'>Помилка при відправці форми</p>";
+                try {
+                    window.formLocked = false;
+                    formElement.removeAttribute('aria-busy');
+                    if (typeof window.setAppealButtonsDisabled === 'function') {
+                        window.setAppealButtonsDisabled(false);
+                    }
+                } catch(e) {
+                    console.error('Error unlocking form:', e);
+                }
             }
         });
     }
-    
+
     // Функція для обробки кліку на мітці файлу
     function handleFileLabelClick(event) {
         if (event.target === fileInputLabel.querySelector('.appointments-form-structural__input-view')) {

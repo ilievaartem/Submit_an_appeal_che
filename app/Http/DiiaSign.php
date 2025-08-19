@@ -371,7 +371,6 @@ class DiiaSign extends Controller
                 'deeplink' => $link,
                 '#tokenArea' => "
                     <div style='margin: 1rem 1rem;'>Зчитайте QR-код сканером у застосунку Дія й підтвердьте запит на підписання документа</div>
-                    <div style='margin: 0 1rem; font-weight: 600;'>Отримувач: $fullRecipientName</div>
                     <div style='margin: 1rem 1rem;' >
                         <img src=\"$qr\" alt=\"QR для Дії\" />
                     </div>
@@ -384,7 +383,11 @@ class DiiaSign extends Controller
                         (function() {
                             const timerArea = document.getElementById('timerArea'),
                                 expiredArea = document.getElementById('expiredArea'),
+                                statusElement = document.getElementById('status'),
                                 expireInSeconds = 180;
+
+                            statusElement.classList.add('hide');
+
                             let remaining = expireInSeconds;
                             const formatTime = sec => {
                                 const m = String(Math.floor(sec / 60)).padStart(2, '0');
@@ -773,7 +776,7 @@ class DiiaSign extends Controller
             $recipient = preg_replace('/[^a-zA-Z0-9]/', '', strtolower($recipient));
             $date = \Carbon\Carbon::now()->format('Ymd');
             $requestId = (string) \Str::uuid();
-            $basePath = storage_path("app/submit_appeal/dep_{$recipient}/{$date}/submit_{$requestId}");
+            $basePath = storage_path("app/submit_appeal/{$recipient}/{$date}/submit_{$requestId}");
 
             \File::makeDirectory($basePath, 0775, true, true);
 
