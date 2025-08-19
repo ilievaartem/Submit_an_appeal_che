@@ -1,5 +1,6 @@
 "use strict";
 
+// Функція для виведення повідомлення про успішну відправку форми
 function onFormSuccess(data) {
     console.log('Form submission successful', data);
     const statusElement = document.getElementById('status');
@@ -21,15 +22,60 @@ function onFormSuccess(data) {
     if (data.status === 'done') {
         if (statusElement) statusElement.innerHTML = "<p style='margin: 1rem 1rem; color: green;'>Все успішно пройшло!</p>";
         if (tokenArea) tokenArea.classList.add('hide');
+        try {
+            window.formLocked = true;
+            if (typeof window.setAppealButtonsDisabled === 'function') {
+                window.setAppealButtonsDisabled(true);
+            } else {
+                const signBtn = document.getElementById('sign-btn');
+                const submitBtn = document.getElementById('submit-btn');
+                if (signBtn) { signBtn.disabled = true; signBtn.style.pointerEvents = 'none'; signBtn.setAttribute('aria-disabled','true'); }
+                if (submitBtn) { submitBtn.disabled = true; submitBtn.style.pointerEvents = 'none'; submitBtn.setAttribute('aria-disabled','true'); }
+            }
+        } catch(_) {}
         resetForm();
         setTimeout(() => {
             if (statusElement) statusElement.classList.add('hide');
         }, 5000);
         return;
     } else if (data.requestId) {
-        if (data['#tokenArea'] && tokenArea) {
+        const isSmallViewport = window.matchMedia('(max-width: 600px)').matches;
+        if (isSmallViewport && data.deeplink) {
+            try {
+                window.location.href = data.deeplink;
+            } catch (e) {
+                console.error('Error redirecting to Diia app:', e);
+            }
+            if (tokenArea) {
+                tokenArea.innerHTML = `
+                    <div style='margin: 1rem 1rem;'>Відкриваємо застосунок Дія для підпису… Якщо не відкривається, натисніть кнопку нижче.</div>
+                    <div style='margin: 0 1rem; font-weight: 600;'>Отримувач: ${document.querySelector('#choice')?.selectedOptions[0]?.textContent || ''}</div>
+                    <div style='margin: 1rem 1rem;'>
+                        <button type="button" id="openDiiaBtn" class="sign-btn">Відкрити Дія</button>
+                    </div>
+                `;
+                tokenArea.classList.remove('hide');
+                const btn = document.getElementById('openDiiaBtn');
+                if (btn) btn.addEventListener('click', () => { window.location.href = data.deeplink; });
+            }
+        } else if (data['#tokenArea'] && tokenArea) {
             tokenArea.innerHTML = data['#tokenArea'];
             tokenArea.classList.remove('hide');
+            try {
+                if (typeof scrollToTokenArea === 'function') {
+                    scrollToTokenArea(tokenArea);
+                    const qrImg = tokenArea.querySelector('img');
+                    if (qrImg) {
+                        qrImg.addEventListener('load', () => scrollToTokenArea(tokenArea), { once: true });
+                    }
+                    setTimeout(() => scrollToTokenArea(tokenArea), 200);
+                    setTimeout(() => scrollToTokenArea(tokenArea), 700);
+                } else {
+                    tokenArea.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            } catch (e) { 
+                console.error(e);
+            }
         }
         const requestId = data.requestId;
         let pollCount = 0;
@@ -44,6 +90,12 @@ function onFormSuccess(data) {
                         clearInterval(pollInterval);
                         if (statusElement) statusElement.innerHTML = "<p style='margin: 1rem 1rem; color: green;'>Все успішно пройшло!</p>";
                         if (tokenArea) tokenArea.classList.add('hide');
+                        try {
+                            window.formLocked = true;
+                            if (typeof window.setAppealButtonsDisabled === 'function') {
+                                window.setAppealButtonsDisabled(true);
+                            }
+                        } catch(_) {}
                         resetForm();
                         setTimeout(() => {
                             if (statusElement) statusElement.classList.add('hide');
@@ -96,6 +148,7 @@ function onFormSuccess(data) {
         return;
     }
 
+    // Функція для очищення форми
     function resetForm() {
         setTimeout(() => {
             if (filesList) filesList.innerHTML = '';
@@ -145,6 +198,62 @@ window.addEventListener('DOMContentLoaded', () => {
 
     let addedBlock = null;
     let uploadedFiles = [];
+
+    // Функція для прокрутки до області токена
+    function scrollToTokenArea(el) {
+        if (!el) return;
+        try {
+            el.classList.remove('hide');
+            const headerOffset = 150; 
+            const rect = el.getBoundingClientRect();
+            const top = window.scrollY + rect.top - headerOffset;
+            window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+        } catch (e) {
+            try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch(_) {}
+        }
+    }
+
+    window.setAppealButtonsDisabled = function(disabled) {
+        const sign = document.getElementById('sign-btn');
+        const submit = document.getElementById('submit-btn');
+        [sign, submit].forEach(btn => {
+            if (!btn) return;
+            btn.disabled = !!disabled;
+            btn.setAttribute('aria-disabled', disabled ? 'true' : 'false');
+            btn.style.pointerEvents = disabled ? 'none' : '';
+            btn.style.opacity = disabled ? '0.6' : '';
+        });
+    }
+
+    if (QRCode) {
+        const qrObserver = new MutationObserver((mutations, obs) => {
+            if (!QRCode.classList.contains('hide') && QRCode.innerHTML.trim() !== '') {
+                scrollToTokenArea(QRCode);
+                const qrImg = QRCode.querySelector('img');
+                if (qrImg) {
+                    qrImg.addEventListener('load', () => scrollToTokenArea(QRCode), { once: true });
+                }
+                setTimeout(() => scrollToTokenArea(QRCode), 200);
+                setTimeout(() => scrollToTokenArea(QRCode), 700);
+                obs.disconnect();
+            }
+        });
+        qrObserver.observe(QRCode, { childList: true, subtree: true });
+    }
+
+    ['input', 'change'].forEach(evt => {
+        formElement.addEventListener(evt, () => {
+            if (window.formLocked) {
+                window.formLocked = false;
+                window.setAppealButtonsDisabled(false);
+                if (eLetter.classList.contains('active')) {
+                    checkFormValidity();
+                } else {
+                    validateWrittenForm();
+                }
+            }
+        }, { capture: true });
+    });
 
     // Ініціалізація reCAPTCHA
     if (window.grecaptcha) {
@@ -441,6 +550,7 @@ window.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    // Функція для перемикання кнопок
     function toggleButtons() {
         document.getElementById('is_electronic_input').value = eLetter.classList.contains('active') ? '1' : '0';
         if (eLetter.classList.contains('active')) {
@@ -456,6 +566,7 @@ window.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    // Обробка кліку на письмове звернення
     function handleWrittenClick() {
         letter.classList.add('active');
         eLetter.classList.remove('active');
@@ -500,6 +611,7 @@ window.addEventListener('DOMContentLoaded', () => {
         validateWrittenForm();
     }
 
+    // Обробка кліку на електронний лист
     function handleElectronicClick() {
         letter.classList.remove('active');
         eLetter.classList.add('active');
@@ -697,7 +809,7 @@ window.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
-
+    
     // Функція для обробки кліку на мітці файлу
     function handleFileLabelClick(event) {
         if (event.target === fileInputLabel.querySelector('.appointments-form-structural__input-view')) {
@@ -765,7 +877,7 @@ window.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // Початкове налаштування
+    // Ініціалізація початкового стану
     updateRequiredAttributes();
     checkFormValidity();
     toggleButtons();

@@ -157,7 +157,6 @@ class DiiaSign extends Controller
             File::put($tempFolder . '/data.json', json_encode($normalizedData, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
             \Log::info('Data saved to data.json', $normalizedData);
 
-
             $diiaHost = $this->diiaHost;
             $acquirerToken = $this->acquirerToken;
             $authAcquireToken = $this->authAcquireToken;
@@ -201,37 +200,64 @@ class DiiaSign extends Controller
             $branchCustomFullAddress = "$branchLocation, $branchStreet, $branchHouse";
             $branchEmail = 'office@digital.bukoda.gov.ua'; 
             $departmentEmails = [
-                'apparat' => 'apparat@digital.bukoda.gov.ua',
-                'dep-agro' => 'agro@digital.bukoda.gov.ua',
-                'dep-road' => 'road@digital.bukoda.gov.ua',
-                'dep-eco' => 'eco@digital.bukoda.gov.ua',
-                'dep-culture' => 'culture@digital.bukoda.gov.ua',
-                'dep-safety' => 'safety@digital.bukoda.gov.ua',
-                'dep-int' => 'int@digital.bukoda.gov.ua',
-                'dep-edu' => 'edu@digital.bukoda.gov.ua',
-                'dep-health' => 'health@digital.bukoda.gov.ua',
-                'dep-energy' => 'energy@digital.bukoda.gov.ua',
-                'dep-social' => 'social@digital.bukoda.gov.ua',
-                'dep-fin' => 'fin@digital.bukoda.gov.ua',
-                'state-arch' => 'archive@digital.bukoda.gov.ua',
-                'child-service' => 'child@digital.bukoda.gov.ua',
-                'dep-digital' => 'digital@digital.bukoda.gov.ua',
-                'dep-vet' => 'vet@digital.bukoda.gov.ua',
-                'dep-build' => 'build@digital.bukoda.gov.ua',
-                'dep-sport' => 'sport@digital.bukoda.gov.ua'
+                'apparat' => 'zvern@bukoda.gov.ua', //? ГОЛОВНЕ І ЙОГО БУДЕ КАНЦЕЛЯРІЯ ПРИЙМАТИ
+                'dep-region' => 'regdevdep@bukoda.gov.ua', //
+                'dep-commun' => 'communicationsdep@bukoda.gov.ua', //
+                'dep-build' => 'constrroadsystemdep@bukoda.gov.ua', //
+                'dep-life' => 'uzhkg@bukoda.gov.ua', //
+                'dep-social' => 'depszn@bukoda.gov.ua', //
+                'dep-health' => 'office@doz.bukoda.gov.ua', //
+                'dep-fin' => 'financedep@bukoda.gov.ua', //
+                'dep-safety' => 'oborona@bukoda.gov.ua', //
+                'dep-edu' => 'edsciencedep@bukoda.gov.ua', //
+                'state-arch' => 'arсhive_cv@arch.gov.ua', //
+                'child-service' => 'ssd@bukoda.gov.ua', //
+                'dep-eco' => 'ecology@bukoda.gov.ua', //
+                'dep-agro' => 'apk@bukoda.gov.ua', //
+                'dep-culture' => 'uprcult@bukoda.gov.ua', //
+                'dep-digital' => 'office@digital.bukoda.gov.ua', //
+                'dep-vet' => 'upvp@bukoda.gov.ua', //
+                'dep-population' => 'uczn@bukoda.gov.ua', //
+                'dep-sport' => 'ssport_oda@ukr.net', //
+                'legal-management' => 'yuryst@bukoda.gov.ua' //
             ];
             $branchEmail = $departmentEmails[$recipient] ?? 'office@digital.bukoda.gov.ua';
+
+            $displayNames = [
+                'apparat' => '"Апарат"',
+                'dep-region' => '"Департамент регіонального розвитку"',
+                'dep-commun' => '"Департамент комунікацій"',
+                'dep-build' => '"Департамент капітального будівництва"',
+                'dep-life' => '"Департамент систем життєзабезпечення"',
+                'dep-social' => '"Департамент соціального захисту населення"',
+                'dep-health' => '"Департамент охорони здоров’я"',
+                'dep-fin' => '"Департамент фінансів"',
+                'dep-safety' => '"Департамент оборонної роботи"',
+                'dep-edu' => '"Департамент освіти і науки"',
+                'state-arch' => '"Державний архів Чернівецької області"',
+                'child-service' => '"Служба у справах дітей"',
+                'dep-eco' => '"Управління екології та природних ресурсів"',
+                'dep-agro' => '"Управління агропромислового розвитку"',
+                'dep-culture' => '"Управління культури"',
+                'dep-digital' => '"Управління цифрового розвитку, цифрових трансформацій і цифровізації"',
+                'dep-vet' => '"Управління з питань ветеранської політики"',
+                'dep-population' => '"Управління цивільного захисту населення"',
+                'dep-sport' => '"Управління молоді та спорту"',
+                'legal-management' => '"Юридичне управління"s',
+            ];
+            $fullRecipientName = $displayNames[$recipient] ?? $recipient;
 
             // 2. Branch (динамічний отримувач)
             $branchId = Session::get('diia_branch_id');
             if (!$branchId) {
+                $branchDisplayName = 'Чернівецька обласна військова (державна) адміністрація';
                 $branch = Http::withHeaders([
                     'Authorization' => "Bearer $token",
                     'Content-Type' => 'application/json'
                 ])->post("$diiaHost/api/v2/acquirers/branch", [
-                    "customFullName" => "Департамент $recipient",
+                    "customFullName" => $branchDisplayName,
                     "customFullAddress" => $branchCustomFullAddress,
-                    "name" => "Департамент $recipient",
+                    "name" => $branchDisplayName,
                     "email" => $branchEmail, 
                     "district" => $branchDistrict,
                     "location" => $branchLocation,
@@ -249,9 +275,9 @@ class DiiaSign extends Controller
                         'status' => $branch->status(),
                         'response' => $branch->body(),
                         'request' => [
-                            "customFullName" => "Департамент $recipient",
+                        "customFullName" => $branchDisplayName,
                             "customFullAddress" => $branchCustomFullAddress,
-                            "name" => "Департамент $recipient",
+                            "name" => $branchDisplayName,
                             "email" => $branchEmail,
                             "district" => $branchDistrict,
                             "location" => $branchLocation,
@@ -271,13 +297,14 @@ class DiiaSign extends Controller
             // 3. Offer
             $offerId = Session::get('diia_offer_id');
             if (!$offerId) {
-                $offer = Http::withHeaders([
-                    'Authorization' => "Bearer $token",
-                    'Content-Type' => 'application/json'
-                ])->post("$diiaHost/api/v1/acquirers/branch/$branchId/offer", [
-                    "name" => "Звернення до $recipient",
-                    "scopes" => ["diiaId" => ["hashedFilesSigning"]]
-                ]);
+                    $offer = Http::withHeaders([
+                        'Authorization' => "Bearer $token",
+                        'Content-Type' => 'application/json'
+                    ])->post("$diiaHost/api/v1/acquirers/branch/$branchId/offer", [
+                        "name" => "Звернення до $fullRecipientName",
+                        "returnLink" => (request()->getSchemeAndHttpHost() . '/appeal-form'),
+                        "scopes" => ["diiaId" => ["hashedFilesSigning"]]
+                    ]);
 
                 if (!$offer->successful()) {
                     Log::error('Offer creation failed', [
@@ -341,8 +368,10 @@ class DiiaSign extends Controller
                 'success' => true,
                 'status' => 'pending',
                 'requestId' => $uuid,
+                'deeplink' => $link,
                 '#tokenArea' => "
                     <div style='margin: 1rem 1rem;'>Зчитайте QR-код сканером у застосунку Дія й підтвердьте запит на підписання документа</div>
+                    <div style='margin: 0 1rem; font-weight: 600;'>Отримувач: $fullRecipientName</div>
                     <div style='margin: 1rem 1rem;' >
                         <img src=\"$qr\" alt=\"QR для Дії\" />
                     </div>
@@ -501,23 +530,25 @@ class DiiaSign extends Controller
 
             $departmentNames = [
                 'apparat' => 'Апарат',
-                'dep-agro' => 'Департамент агропромислового розвитку',
-                'dep-road' => 'Департамент дорожнього господарства',
-                'dep-eco' => 'Департамент економічної політики',
-                'dep-culture' => 'Департамент з питань культури, національностей та релігій',
-                'dep-safety' => 'Департамент з питань цивільного захисту',
-                'dep-int' => 'Департамент міжнародного співробітництва',
-                'dep-edu' => 'Департамент освіти і науки',
-                'dep-health' => 'Департамент охорони здоров’я',
-                'dep-energy' => 'Департамент житлово-комунального господарства та енергоефективності',
+                'dep-region' => 'Департамент регіонального розвитку',
+                'dep-commun' => 'Департамент комунікацій',
+                'dep-build' => 'Департамент капітального будівництва',
+                'dep-life' => 'Департамент систем життєзабезпечення',
                 'dep-social' => 'Департамент соціального захисту населення',
+                'dep-health' => 'Департамент охорони здоров\'я',
                 'dep-fin' => 'Департамент фінансів',
+                'dep-safety' => 'Департамент оборонної роботи',
+                'dep-edu' => 'Департамент освіти і науки',
                 'state-arch' => 'Державний архів Чернівецької області',
                 'child-service' => 'Служба у справах дітей',
-                'dep-digital' => 'Управління з цифрового розвитку, цифрових трансформацій і цифровізації',
+                'dep-eco' => 'Управління екології та природних ресурсів',
+                'dep-agro' => 'Управління агропромислового розвитку',
+                'dep-culture' => 'Управління культури',
+                'dep-digital' => 'Управління цифрового розвитку, цифрових трансформацій і цифровізації',
                 'dep-vet' => 'Управління з питань ветеранської політики',
-                'dep-build' => 'Управління капітального будівництва',
-                'dep-sport' => 'Управління молоді та спорту'
+                'dep-population' => 'Управління цивільного захисту населення',
+                'dep-sport' => 'Управління молоді та спорту',
+                'legal-management' => 'Юридичне управління',
             ];
             $fullRecipientName = $departmentNames[$recipient] ?? $recipient;
 
@@ -792,23 +823,25 @@ class DiiaSign extends Controller
 
             $departmentNames = [
                 'apparat' => 'Апарат',
-                'dep-agro' => 'Департамент агропромислового розвитку',
-                'dep-road' => 'Департамент дорожнього господарства',
-                'dep-eco' => 'Департамент економічної політики',
-                'dep-culture' => 'Департамент з питань культури, національностей та релігій',
-                'dep-safety' => 'Департамент з питань цивільного захисту',
-                'dep-int' => 'Департамент міжнародного співробітництва',
-                'dep-edu' => 'Департамент освіти і науки',
-                'dep-health' => 'Департамент охорони здоров’я',
-                'dep-energy' => 'Департамент житлово-комунального господарства та енергоефективності',
+                'dep-region' => 'Департамент регіонального розвитку',
+                'dep-commun' => 'Департамент комунікацій',
+                'dep-build' => 'Департамент капітального будівництва',
+                'dep-life' => 'Департамент систем життєзабезпечення',
                 'dep-social' => 'Департамент соціального захисту населення',
+                'dep-health' => 'Департамент охорони здоров\'я',
                 'dep-fin' => 'Департамент фінансів',
+                'dep-safety' => 'Департамент оборонної роботи',
+                'dep-edu' => 'Департамент освіти і науки',
                 'state-arch' => 'Державний архів Чернівецької області',
                 'child-service' => 'Служба у справах дітей',
-                'dep-digital' => 'Управління з цифрового розвитку, цифрових трансформацій і цифровізації',
+                'dep-eco' => 'Управління екології та природних ресурсів',
+                'dep-agro' => 'Управління агропромислового розвитку',
+                'dep-culture' => 'Управління культури',
+                'dep-digital' => 'Управління цифрового розвитку, цифрових трансформацій і цифровізації',
                 'dep-vet' => 'Управління з питань ветеранської політики',
-                'dep-build' => 'Управління капітального будівництва',
-                'dep-sport' => 'Управління молоді та спорту'
+                'dep-population' => 'Управління цивільного захисту населення',
+                'dep-sport' => 'Управління молоді та спорту',
+                'legal-management' => 'Юридичне управління',
             ];
             $fullRecipientName = $departmentNames[$originalRecipient] ?? $originalRecipient;
 
