@@ -25,6 +25,11 @@ class DiiaSign extends Controller
         $this->recaptchaSecret = env('RECAPTCHA_SECRET_KEY');
     }
 
+    /*     * Handles the request to initiate the signing process.
+     * Validates input, prepares data, and interacts with Diia API to create a signing request.
+     *
+     * @return array
+     */
     public function onSignRequest()
     {
         \Log::info('onSignRequest called', ['input' => post()]);
@@ -386,7 +391,9 @@ class DiiaSign extends Controller
                                 statusElement = document.getElementById('status'),
                                 expireInSeconds = 180;
 
-                            statusElement.classList.add('hide');
+                            if (window && window.console && typeof console.debug === 'function') {
+                                console.debug('Diia tokenArea initialized — timer started');
+                            }
 
                             let remaining = expireInSeconds;
                             const formatTime = sec => {
@@ -419,6 +426,11 @@ class DiiaSign extends Controller
         }
     }
 
+    /**
+     * Handles the reception of a signed document from the Diia API.
+     *
+     * @return array
+     */
     public function onReceiveSignedDocument()
     {
         try {
@@ -628,6 +640,11 @@ class DiiaSign extends Controller
         }
     }
 
+    /**
+     * Checks the status of a signing request.
+     *
+     * @return array
+     */
     public function onCheckSignStatus()
     {
         $requestId = post('request_id');
@@ -696,6 +713,12 @@ class DiiaSign extends Controller
         ];
     }
 
+    /**
+     * Returns a user-friendly message for a given status.
+     *
+     * @param string $status
+     * @return string
+     */
     private function getStatusMessage($status)
     {
         switch ($status) {
@@ -712,6 +735,12 @@ class DiiaSign extends Controller
         }   
     }
 
+    /**
+     * Deletes a folder and its contents.
+     *
+     * @param string $path
+     * @return bool
+     */
     private function deleteFolder($path)
     {
         if (!file_exists($path)) {
@@ -746,6 +775,12 @@ class DiiaSign extends Controller
         }
     }
 
+    /**
+     * Verifies the reCAPTCHA response.
+     *
+     * @param string $recaptchaResponse
+     * @return bool
+     */
     private function verifyRecaptcha($recaptchaResponse)
     {
         $response = Http::asForm()->post('https://www.google.com/recaptcha/api/siteverify', [
@@ -764,6 +799,11 @@ class DiiaSign extends Controller
         return true;
     }
 
+    /**
+     * Handles the submission of a written request.
+     *
+     * @return array
+     */
     public function onSubmitWrittenRequest()
     {
         try {

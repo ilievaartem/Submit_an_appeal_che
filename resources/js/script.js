@@ -13,14 +13,20 @@ function onFormSuccess(data) {
     const captcha = document.querySelector('.g-recaptcha');
 
     if (!data || data.success === false) {
-        if (statusElement) statusElement.innerHTML = `<p style='margin: 1rem 1rem; color: red;'>Помилка: ${data && data.error ? data.error : 'Невідома помилка'}</p>`;
+        if (statusElement) {
+            statusElement.classList.remove('hide');
+            statusElement.innerHTML = `<p style='margin: 1rem 1rem; color: red;'>Помилка: ${data && data.error ? data.error : 'Невідома помилка'}</p>`;
+        }
         if (tokenArea) tokenArea.classList.add('hide');
         return;
     }
 
     // if (data.status === 'done' || data.status === 'error' || data.status === 'refuse' || data.status === 'expired' || data.status === 'not_found')
     if (data.status === 'done') {
-        if (statusElement) statusElement.innerHTML = "<p style='margin: 1rem 1rem; color: green;'>Все успішно пройшло!</p>";
+        if (statusElement) {
+            statusElement.classList.remove('hide');
+            statusElement.innerHTML = "<p style='margin: 1rem 1rem; color: green;'>Все успішно пройшло!</p>";
+        }
         if (tokenArea) tokenArea.classList.add('hide');
         try {
             window.formLocked = true;
@@ -96,9 +102,13 @@ function onFormSuccess(data) {
                 data: { request_id: requestId },
                 success: function(response) {
                     console.log('onCheckSignStatus response:', response);
-                    if (response.success && response.status === 'done') {
+        if (response.success && response.status === 'done') {
                         clearInterval(pollInterval);
-                        if (statusElement) statusElement.innerHTML = "<p style='margin: 1rem 1rem; color: green;'>Все успішно пройшло!</p>";
+                        if (statusElement) {
+            statusElement.classList.remove('hide');
+            statusElement.innerHTML = "<p style='margin: 1rem 1rem; color: green;'>Все успішно пройшло!</p>";
+            console.debug('Showing success message on poll for request', requestId, response);
+                        }
                         if (tokenArea) tokenArea.classList.add('hide');
                         try {
                             window.formLocked = true;
@@ -112,7 +122,10 @@ function onFormSuccess(data) {
                         }, 5000);      
                     } else if (response.status === 'error' || response.status === 'refuse' || pollCount >= maxPolls) {
                         clearInterval(pollInterval);
-                        if (statusElement) statusElement.innerHTML = `<p style='margin: 1rem 1rem; color: red;'>Помилка: ${response.message || 'Час очікування вичерпано'}</p>`;
+                        if (statusElement) {
+                            statusElement.classList.remove('hide');
+                            statusElement.innerHTML = `<p style='margin: 1rem 1rem; color: red;'>Помилка: ${response.message || 'Час очікування вичерпано'}</p>`;
+                        }
                         if (tokenArea) tokenArea.classList.add('hide');
                     }
                 },
@@ -150,7 +163,10 @@ function onFormSuccess(data) {
         }
         return;
     } else if (data.success) {
-        if (statusElement) statusElement.innerHTML = "<p style='margin: 1rem 1rem; color: green;'>Все успішно пройшло!</p>";
+        if (statusElement) {
+            statusElement.classList.remove('hide');
+            statusElement.innerHTML = "<p style='margin: 1rem 1rem; color: green;'>Все успішно пройшло!</p>";
+        }
         resetForm();
         setTimeout(() => {
             if (statusElement) statusElement.classList.add('hide');
@@ -219,7 +235,11 @@ window.addEventListener('DOMContentLoaded', () => {
             const top = window.scrollY + rect.top - headerOffset;
             window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
         } catch (e) {
-            try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch(_) {}
+            try { 
+                el.scrollIntoView({ behavior: 'smooth', block: 'center' }); 
+            } catch(e) {
+                console.error('Не вдалося прокрутити до області токена:', e);
+            }
         }
     }
 
