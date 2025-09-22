@@ -207,7 +207,7 @@ class DiiaSign extends Controller
             $branchCustomFullAddress = "$branchLocation, $branchStreet, $branchHouse";
             $branchEmail = 'office@digital.bukoda.gov.ua'; 
             $departmentEmails = [
-                'apparat' => 'zvern@bukoda.gov.ua', 
+                'apparat' => 'zvern@bukoda.gov.ua', // ГОЛОВНА ПОШТА ЗВЕРНЕННЯ І ЙОГО БУДЕ КАНЦЕЛЯРІЯ ПРИЙМАТИ
                 'dep-region' => 'regdevdep@bukoda.gov.ua',
                 'dep-commun' => 'communicationsdep@bukoda.gov.ua',
                 'dep-build' => 'ukb@bukoda.gov.ua',
@@ -572,6 +572,7 @@ class DiiaSign extends Controller
             $now = Carbon::now();
             $submitDate = $now->format('Y-m-d');
             $submitTime = $now->format('H:i:s');
+            $expectedResponseDate = $now->addDays(30)->format('Y-m-d');
 
             $adminMessage = <<<EOD
             Нове електронне звернення
@@ -594,17 +595,20 @@ class DiiaSign extends Controller
             try {
                 if (!empty($pendingData['email'])) {
                     $confirmationMessage = <<<EOD
-                    Дякуємо, ваше звернення прийнято. Воно буде оброблено найближчим часом.
+                    Дякуємо, ваше звернення прийнято.
                     ----------------------------------------
-                    Номер запиту: {$requestId},
+                    Номер запиту: {$requestId},\n
                     Дата та час подачі: $submitDate, $submitTime,\n
+                    Очікувана дата відповіді: до $expectedResponseDate,\n
                     Звернення до: $fullRecipientName,\n
                     ----------------------------------------
                     Зміст звернення:
                     {$pendingData['text']}\n
                     ----------------------------------------
-                    З повагою,
+                    Ви отримаете відповідь на зазначений варіанті способом зворотнього зв'язку.\n
+                    З повагою,\n
                     Чернівецька обласна військова (державна) адміністрація.
+                    ----------------------------------------
                     EOD;
 
                     Mail::raw($confirmationMessage, function ($message) use ($pendingData) {
@@ -826,6 +830,7 @@ class DiiaSign extends Controller
             $now = Carbon::now();
             $submitDate = $now->format('Y-m-d');
             $submitTime = $now->format('H:i:s');
+            $expectedResponseDate = $now->copy()->addDays(30)->format('Y-m-d');
 
             $recipient = post('fields')['choice'] ?? null;
             if (!$recipient) {
@@ -959,16 +964,17 @@ class DiiaSign extends Controller
                     $filesString = implode("\n", $fileList);
 
                     $confirmationMessage = <<<EOD
-                    Дякуємо, ваше звернення прийнято. Воно буде оброблено найближчим часом.\n
+                    Дякуємо, ваше звернення прийнято.\n
                     ----------------------------------------
-
                     Номер запиту: {$requestId},\n
                     Дата та час подачі: $submitDate, $submitTime,\n
+                    Очікувана дата відповіді: до $expectedResponseDate,\n
                     Звернення до: $fullRecipientName,\n
 
                     Прикріплені файли:
                     $filesString\n
 
+                    Ви отримаете відповідь на зазначений варіанті способом зворотнього зв'язку.\n
                     З повагою,\n
                     Чернівецька обласна військова (державна) адміністрація
                     ----------------------------------------
