@@ -19,6 +19,8 @@ class DiiaSign extends Controller
 
     public function __construct()
     {
+        // Carbon::setDefaultTimezone('Europe/Kyiv');
+        
         $this->diiaHost = env('DIIA_API_HOST');
         $this->acquirerToken = env('DIIA_ACQUIRER_TOKEN');
         $this->authAcquireToken = env('DIIA_AUTH_TOKEN');
@@ -205,26 +207,26 @@ class DiiaSign extends Controller
             $branchCustomFullAddress = "$branchLocation, $branchStreet, $branchHouse";
             $branchEmail = 'office@digital.bukoda.gov.ua'; 
             $departmentEmails = [
-                'apparat' => 'zvern@bukoda.gov.ua', //? ГОЛОВНЕ І ЙОГО БУДЕ КАНЦЕЛЯРІЯ ПРИЙМАТИ
-                'dep-region' => 'regdevdep@bukoda.gov.ua', //
-                'dep-commun' => 'communicationsdep@bukoda.gov.ua', //
-                'dep-build' => 'constrroadsystemdep@bukoda.gov.ua', //
-                'dep-life' => 'uzhkg@bukoda.gov.ua', //
-                'dep-social' => 'depszn@bukoda.gov.ua', //
-                'dep-health' => 'office@doz.bukoda.gov.ua', //
-                'dep-fin' => 'financedep@bukoda.gov.ua', //
-                'dep-safety' => 'oborona@bukoda.gov.ua', //
-                'dep-edu' => 'edsciencedep@bukoda.gov.ua', //
-                'state-arch' => 'arсhive_cv@arch.gov.ua', //
-                'child-service' => 'ssd@bukoda.gov.ua', //
-                'dep-eco' => 'ecology@bukoda.gov.ua', //
-                'dep-agro' => 'apk@bukoda.gov.ua', //
-                'dep-culture' => 'uprcult@bukoda.gov.ua', //
-                'dep-digital' => 'office@digital.bukoda.gov.ua', //
-                'dep-vet' => 'upvp@bukoda.gov.ua', //
-                'dep-population' => 'uczn@bukoda.gov.ua', //
-                'dep-sport' => 'ssport_oda@ukr.net', //
-                'legal-management' => 'yuryst@bukoda.gov.ua' //
+                'apparat' => 'zvern@bukoda.gov.ua', 
+                'dep-region' => 'regdevdep@bukoda.gov.ua',
+                'dep-commun' => 'communicationsdep@bukoda.gov.ua',
+                'dep-build' => 'ukb@bukoda.gov.ua',
+                'dep-life' => 'uzhkg@bukoda.gov.ua',
+                'dep-social' => 'depszn@bukoda.gov.ua',
+                'dep-health' => 'office@doz.bukoda.gov.ua',
+                'dep-fin' => 'df_registrator@bukoda.gov.ua',
+                'dep-safety' => 'oborona@bukoda.gov.ua',
+                'dep-edu' => 'edsciencedep@bukoda.gov.ua',
+                'state-arch' => 'arсhive_cv@arch.gov.ua',
+                'child-service' => 'ssd@bukoda.gov.ua',
+                'dep-eco' => 'ecology@bukoda.gov.ua',
+                'dep-agro' => 'apk@bukoda.gov.ua',
+                'dep-culture' => 'uprcult@bukoda.gov.ua',
+                'dep-digital' => 'office@digital.bukoda.gov.ua',
+                'dep-vet' => 'upvp@bukoda.gov.ua',
+                'dep-population' => 'uczn@bukoda.gov.ua',
+                'dep-sport' => 'ums@bukoda.gov.ua',
+                'legal-management' => 'yuryst@bukoda.gov.ua'
             ];
             $branchEmail = $departmentEmails[$recipient] ?? 'office@digital.bukoda.gov.ua';
 
@@ -248,7 +250,7 @@ class DiiaSign extends Controller
                 'dep-vet' => '"Управління з питань ветеранської політики"',
                 'dep-population' => '"Управління цивільного захисту населення"',
                 'dep-sport' => '"Управління молоді та спорту"',
-                'legal-management' => '"Юридичне управління"s',
+                'legal-management' => '"Юридичне управління"',
             ];
             $fullRecipientName = $displayNames[$recipient] ?? $recipient;
 
@@ -591,7 +593,21 @@ class DiiaSign extends Controller
 
             try {
                 if (!empty($pendingData['email'])) {
-                    Mail::raw("Підтвердження прийняття звернення\nДякуємо, ваше звернення прийнято. Номер запиту: {$requestId}", function ($message) use ($pendingData) {
+                    $confirmationMessage = <<<EOD
+                    Дякуємо, ваше звернення прийнято. Воно буде оброблено найближчим часом.
+                    ----------------------------------------
+                    Номер запиту: {$requestId},
+                    Дата та час подачі: $submitDate, $submitTime,\n
+                    Звернення до: $fullRecipientName,\n
+                    ----------------------------------------
+                    Зміст звернення:
+                    {$pendingData['text']}\n
+                    ----------------------------------------
+                    З повагою,
+                    Чернівецька обласна військова (державна) адміністрація.
+                    EOD;
+
+                    Mail::raw($confirmationMessage, function ($message) use ($pendingData) {
                         $message->to($pendingData['email'])
                                 ->subject('Підтвердження прийняття звернення')
                                 ->from('office@digital.bukoda.gov.ua', 'Digital Bukoda');
@@ -807,13 +823,17 @@ class DiiaSign extends Controller
     public function onSubmitWrittenRequest()
     {
         try {
+            $now = Carbon::now();
+            $submitDate = $now->format('Y-m-d');
+            $submitTime = $now->format('H:i:s');
+
             $recipient = post('fields')['choice'] ?? null;
             if (!$recipient) {
                 throw new \Exception('Не вказано отримувача звернення.');
             }
 
             $originalRecipient = $recipient;
-            $recipient = preg_replace('/[^a-zA-Z0-9]/', '', strtolower($recipient));
+            $recipient = strtolower($recipient);
             $date = \Carbon\Carbon::now()->format('Ymd');
             $requestId = (string) \Str::uuid();
             $basePath = storage_path("app/submit_appeal/{$recipient}/{$date}/submit_{$requestId}");
@@ -849,21 +869,6 @@ class DiiaSign extends Controller
                 throw new \Exception('Не завантажено жодного файлу.');
             }
 
-            if (!empty($formData['email'])) {
-                try {
-                    $result = \Mail::raw("Ми отримали ваше звернення. Воно обробляється.", function($message) use ($formData) {
-                        $message->to($formData['email']);
-                        $message->subject('Підтвердження отримання звернення');
-                        $message->from('office@digital.bukoda.gov.ua', 'Digital Bukoda');
-                    });
-                    \Log::info("Лист відправлено на {$formData['email']}", ['result' => $result]);
-                } catch (\Exception $e) {
-                    \Log::error("Помилка при відправці листа користувачеві: " . $e->getMessage(), ['exception' => $e]);
-                }
-            } else {
-                \Log::info("Email користувача порожній, підтверджувальний лист не відправлено.");
-            }
-
             $departmentNames = [
                 'apparat' => 'Апарат',
                 'dep-region' => 'Департамент регіонального розвитку',
@@ -888,10 +893,6 @@ class DiiaSign extends Controller
             ];
             $fullRecipientName = $departmentNames[$originalRecipient] ?? $originalRecipient;
 
-            $now = Carbon::now();
-            $submitDate = $now->format('Y-m-d');
-            $submitTime = $now->format('H:i:s');
-
             $responseArea = isset($formData['response-area']) ? $formData['response-area'] : '';
             $responseLocality = isset($formData['response-locality']) ? $formData['response-locality'] : '';
             $responseStreet = isset($formData['response-street']) ? $formData['response-street'] : '';
@@ -910,8 +911,9 @@ class DiiaSign extends Controller
             Метод відповіді: "$responseMethod",\n
             Телефон: $responsePhone,\n
             Адреса відповіді: $fullAddress
-            ----------------------------------------
+            
             Прикріплені файли:
+            ----------------------------------------
             EOD;
 
             $fileList = [];
@@ -942,6 +944,57 @@ class DiiaSign extends Controller
                 Log::info("Лист адміністратору відправлено для письмового звернення");
             } catch (\Exception $e) {
                 Log::error("Помилка при відправці листа адміністратору: " . $e->getMessage(), ['exception' => $e]);
+            }
+
+            if (!empty($formData['email'])) {
+                try {
+                    $fileList = [];
+                    if ($uploadedFiles) {
+                        foreach ($uploadedFiles as $file) {
+                            $fileList[] = "- {$file['name']}";
+                        }
+                    } else {
+                        $fileList[] = "- Немає файлів";
+                    }
+                    $filesString = implode("\n", $fileList);
+
+                    $confirmationMessage = <<<EOD
+                    Дякуємо, ваше звернення прийнято. Воно буде оброблено найближчим часом.\n
+                    ----------------------------------------
+
+                    Номер запиту: {$requestId},\n
+                    Дата та час подачі: $submitDate, $submitTime,\n
+                    Звернення до: $fullRecipientName,\n
+
+                    Прикріплені файли:
+                    $filesString\n
+
+                    З повагою,\n
+                    Чернівецька обласна військова (державна) адміністрація
+                    ----------------------------------------
+                    EOD;
+
+                    $result = \Mail::raw($confirmationMessage, function($message) use ($formData, $basePath, $uploadedFiles) {
+                        $message->to($formData['email']);
+                        $message->subject('Підтвердження отримання звернення');
+                        $message->from('office@digital.bukoda.gov.ua', 'Digital Bukoda');
+                        
+                        if ($uploadedFiles) {
+                            foreach ($uploadedFiles as $file) {
+                                $filename = $file['name'];
+                                $filePath = $basePath . '/' . $filename;
+                                if (File::exists($filePath)) {
+                                    $message->attach($filePath);
+                                }
+                            }
+                        }
+                    });
+                    \Log::info("Лист відправлено на {$formData['email']}", ['result' => $result]);
+                } catch (\Exception $e) {
+                    \Log::error("Помилка при відправці листа користувачеві: " . $e->getMessage(), ['exception' => $e]);
+                }
+            } else {
+                \Log::info("Email користувача порожній, підтверджувальний лист не відправлено.");
             }
 
             return [
