@@ -207,7 +207,7 @@ class DiiaSign extends Controller
             $branchCustomFullAddress = "$branchLocation, $branchStreet, $branchHouse";
             $branchEmail = 'office@digital.bukoda.gov.ua'; 
             $departmentEmails = [
-                'apparat' => 'zvern@bukoda.gov.ua', // ГОЛОВНА ПОШТА ЗВЕРНЕННЯ І ЙОГО БУДЕ КАНЦЕЛЯРІЯ ПРИЙМАТИ
+                'apparat' => 'zvern@bukoda.gov.ua',
                 'dep-region' => 'regdevdep@bukoda.gov.ua',
                 'dep-commun' => 'communicationsdep@bukoda.gov.ua',
                 'dep-build' => 'ukb@bukoda.gov.ua',
@@ -569,6 +569,30 @@ class DiiaSign extends Controller
             ];
             $fullRecipientName = $departmentNames[$recipient] ?? $recipient;
 
+            $departmentEmails = [
+                'apparat' => 'zvern@bukoda.gov.ua',
+                'dep-region' => 'regdevdep@bukoda.gov.ua',
+                'dep-commun' => 'communicationsdep@bukoda.gov.ua',
+                'dep-build' => 'ukb@bukoda.gov.ua',
+                'dep-life' => 'uzhkg@bukoda.gov.ua',
+                'dep-social' => 'depszn@bukoda.gov.ua',
+                'dep-health' => 'office@doz.bukoda.gov.ua',
+                'dep-fin' => 'df_registrator@bukoda.gov.ua',
+                'dep-safety' => 'oborona@bukoda.gov.ua',
+                'dep-edu' => 'edsciencedep@bukoda.gov.ua',
+                'state-arch' => 'arсhive_cv@arch.gov.ua',
+                'child-service' => 'ssd@bukoda.gov.ua',
+                'dep-eco' => 'ecology@bukoda.gov.ua',
+                'dep-agro' => 'apk@bukoda.gov.ua',
+                'dep-culture' => 'uprcult@bukoda.gov.ua',
+                'dep-digital' => 'office@digital.bukoda.gov.ua',
+                'dep-vet' => 'upvp@bukoda.gov.ua',
+                'dep-population' => 'uczn@bukoda.gov.ua',
+                'dep-sport' => 'ums@bukoda.gov.ua',
+                'legal-management' => 'yuryst@bukoda.gov.ua'
+            ];
+            $adminEmail = $departmentEmails[$recipient] ?? 'office@digital.bukoda.gov.ua';
+
             $now = Carbon::now();
             $submitDate = $now->format('Y-m-d');
             $submitTime = $now->format('H:i:s');
@@ -599,7 +623,7 @@ class DiiaSign extends Controller
                     ----------------------------------------
                     Номер запиту: {$requestId},\n
                     Дата та час подачі: $submitDate, $submitTime,\n
-                    Очікувана дата відповіді: до $expectedResponseDate,\n
+                    Очікувана дата відповіді до $expectedResponseDate,\n
                     Звернення до: $fullRecipientName,\n
                     ----------------------------------------
                     Зміст звернення:
@@ -620,7 +644,7 @@ class DiiaSign extends Controller
                     Log::info('Email користувача порожній, підтверджувальний лист не відправлено.');
                 }
 
-                $adminEmail = 'office@digital.bukoda.gov.ua';
+                $adminEmail = $departmentEmails[$recipient] ?? 'office@digital.bukoda.gov.ua';
                 $textFilePath = $signedFolder . '/' . $pendingData['filename'];
                 $p7sPathFinal = $signedFolder . '/signed.p7s';
                 Mail::raw($adminMessage, function ($message) use ($adminEmail, $requestId, $textFilePath, $p7sPathFinal) {
@@ -898,6 +922,30 @@ class DiiaSign extends Controller
             ];
             $fullRecipientName = $departmentNames[$originalRecipient] ?? $originalRecipient;
 
+            $departmentEmails = [
+                'apparat' => 'zvern@bukoda.gov.ua',
+                'dep-region' => 'regdevdep@bukoda.gov.ua',
+                'dep-commun' => 'communicationsdep@bukoda.gov.ua',
+                'dep-build' => 'ukb@bukoda.gov.ua',
+                'dep-life' => 'uzhkg@bukoda.gov.ua',
+                'dep-social' => 'depszn@bukoda.gov.ua',
+                'dep-health' => 'office@doz.bukoda.gov.ua',
+                'dep-fin' => 'df_registrator@bukoda.gov.ua',
+                'dep-safety' => 'oborona@bukoda.gov.ua',
+                'dep-edu' => 'edsciencedep@bukoda.gov.ua',
+                'state-arch' => 'arсhive_cv@arch.gov.ua',
+                'child-service' => 'ssd@bukoda.gov.ua',
+                'dep-eco' => 'ecology@bukoda.gov.ua',
+                'dep-agro' => 'apk@bukoda.gov.ua',
+                'dep-culture' => 'uprcult@bukoda.gov.ua',
+                'dep-digital' => 'office@digital.bukoda.gov.ua',
+                'dep-vet' => 'upvp@bukoda.gov.ua',
+                'dep-population' => 'uczn@bukoda.gov.ua',
+                'dep-sport' => 'ums@bukoda.gov.ua',
+                'legal-management' => 'yuryst@bukoda.gov.ua'
+            ];
+            $adminEmail = $departmentEmails[$originalRecipient] ?? 'office@digital.bukoda.gov.ua';
+
             $responseArea = isset($formData['response-area']) ? $formData['response-area'] : '';
             $responseLocality = isset($formData['response-locality']) ? $formData['response-locality'] : '';
             $responseStreet = isset($formData['response-street']) ? $formData['response-street'] : '';
@@ -932,8 +980,8 @@ class DiiaSign extends Controller
             $adminMessage .= "\n" . implode("\n", $fileList) . "\n----------------------------------------";
 
             try {
-                Mail::raw($adminMessage, function($message) use ($basePath, $uploadedFiles, $requestId) {
-                    $message->to('office@digital.bukoda.gov.ua');
+                Mail::raw($adminMessage, function($message) use ($basePath, $uploadedFiles, $requestId, $adminEmail) {
+                    $message->to($adminEmail);
                     $message->subject('Нове письмове звернення: submit_' . $requestId . '');
                     $message->from('bukodagovernment@gmail.com', 'Bukoda Government');
                     if ($uploadedFiles) {
@@ -968,7 +1016,7 @@ class DiiaSign extends Controller
                     ----------------------------------------
                     Номер запиту: {$requestId},\n
                     Дата та час подачі: $submitDate, $submitTime,\n
-                    Очікувана дата відповіді: до $expectedResponseDate,\n
+                    Очікувана дата відповіді до $expectedResponseDate,\n
                     Звернення до: $fullRecipientName,\n
 
                     Прикріплені файли:
